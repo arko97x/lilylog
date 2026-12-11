@@ -105,8 +105,8 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 
 /**
  * The calendar to ask for on `today` (`YYYY-MM-DD`): the 52 whole weeks before
- * this one, and this week so far. GitHub's own calendar starts mid-week, which
- * would leave the first lily short of days.
+ * this one, and this week so far. A year counted back from today usually starts
+ * mid-week, which would leave the first lily short of days.
  */
 export function wholeWeeks(today: string): { from: string; to: string } {
   return { from: toIso(toDate(sundayOf(today)).getTime() - 52 * 7 * DAY), to: today };

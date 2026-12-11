@@ -11,7 +11,7 @@ function days(first: string, length: number, count: (i: number) => number): Cont
   return Array.from({ length }, (_, i) => ({ date: new Date(start + i * DAY).toISOString().slice(0, 10), count: count(i) }));
 }
 
-// A synthetic year shaped like GitHub's: it starts on a Wednesday and ends on a
+// A synthetic year counted back from a date: it starts on a Wednesday and ends on a
 // Thursday, with quiet weeks and a spread of busier ones.
 const year = days('2025-12-10', 366, i => (Math.floor(i / 7) % 6 === 2 ? 0 : (i * 7 + Math.floor(i / 7) * 3) % 9));
 
