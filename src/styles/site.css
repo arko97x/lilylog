@@ -91,6 +91,11 @@ a:hover { text-decoration-color: currentColor; }
   74% { translate: calc(var(--amp) * -2px) calc(var(--amp) * .4px); }
 }
 
+/* Page entrance (scripts/rise.ts): hidden only when scripts run, and shown after 3s if rise.ts never does. */
+.js [data-rise]:not(.is-risen), .js [data-rise-children] > :not(.is-risen) { opacity: 0; }
+.js:not(.rise-ready) [data-rise], .js:not(.rise-ready) [data-rise-children] > :not(.is-risen) { animation: rise-anyway 0s 3s forwards; }
+@keyframes rise-anyway { to { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; }
 }

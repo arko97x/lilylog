@@ -37,7 +37,7 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
 
 {problem || !pond ? (
   <Base title={problem?.title ?? 'No pond here'} description="Grow a GitHub profile’s last year into a lily pond.">
-    <main id="main" class="wrap problem">
+    <main id="main" class="wrap problem" data-rise-children>
       <h1 class="display">{problem?.title}</h1>
       <p>{problem?.line}</p>
       <ProfileForm value={login ?? ''} id="again" />
@@ -46,15 +46,15 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
 ) : (
   <Base title={`${name}’s pond`} description={pond.summary} image={`/${name}.png`} imageAlt={pond.summary}>
     <main id="main" class="wrap pond-page">
-      <header class="who">
+      <header class="who" data-rise-children>
         <h1 class="display" translate="no">{ok?.profile.name || name}</h1>
         <p><a href={`https://github.com/${name}`}>github.com/{name}</a></p>
       </header>
-      <Pond pond={pond} login={name} />
+      <div data-rise><Pond pond={pond} login={name} /></div>
 
       <section class="take" aria-labelledby="take">
-        <h2 id="take" class="display">Take it with you</h2>
-        <dl>
+        <h2 id="take" class="display" data-rise>Take it with you</h2>
+        <dl data-rise-children>
           <div>
             <dt>README image</dt>
             <dd>
