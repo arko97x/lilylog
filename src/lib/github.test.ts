@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { daysFrom, daysFromPage, halves, lookupFrom } from './github.ts';
+
+const calendar = (days: [string, number][]) => ({ contributionCalendar: { weeks: [{ contributionDays: days.map(([date, contributionCount]) => ({ date, contributionCount })) }] } });
+
+test('asks for two halves that cover the whole weeks, each under a year', () => {
+  const h = halves('2026-12-10');
+  assert.equal(h.from1, '2025-12-07T00:00:00Z');
+  assert.equal(h.to2, '2026-12-10T23:59:59Z');
+  assert.equal(Date.parse(h.from2) - Date.parse(h.to1), 1000);
+  for (const [from, to] of [[h.from1, h.to1], [h.from2, h.to2]] as const) assert.ok(Date.parse(to) - Date.parse(from) < 366 * 86_400_000);
+});
+
+test('joins the halves, keeping each day once and only the days asked for', () => {
+  const days = daysFrom([calendar([['2025-12-06', 9], ['2025-12-07', 1], ['2026-06-08', 2]]), calendar([['2026-06-08', 2], ['2026-06-09', 3]])], '2025-12-07', '2026-12-10');
+  assert.deepEqual(days, [{ date: '2025-12-07', count: 1 }, { date: '2026-06-08', count: 2 }, { date: '2026-06-09', count: 3 }]);
+});
+
+test('reads people, organisations, missing names and failures', () => {
+  const user = { login: 'Octocat', name: 'The Octocat', first: calendar([['2026-01-01', 4]]), second: calendar([]) };
+  assert.deepEqual(lookupFrom(200, { data: { owner: { __typename: 'User' }, user } }, '2025-12-07', '2026-12-10'),
+    { ok: true, profile: { login: 'Octocat', name: 'The Octocat' }, days: [{ date: '2026-01-01', count: 4 }], source: 'api' });
+  assert.deepEqual(lookupFrom(200, { data: { owner: { __typename: 'Organization' }, user: null } }, '', ''), { ok: false, reason: 'organisation' });
+  assert.deepEqual(lookupFrom(200, { data: { owner: null, user: null }, errors: [{ type: 'NOT_FOUND' }] }, '', ''), { ok: false, reason: 'not-found' });
+  assert.deepEqual(lookupFrom(200, { errors: [{ type: 'RATE_LIMITED' }] }, '', ''), { ok: false, reason: 'rate-limited' });
+  assert.deepEqual(lookupFrom(401, null, '', ''), { ok: false, reason: 'unavailable' });
+});
+
+// A profile calendar in the shape GitHub serves it: cells by date, tooltips by cell id.
+const page = (days: [string, string][], stated: string) =>
+  `<h2 class="f4 text-normal mb-2">\n      ${stated}\n      contributions\n        in the last year\n</h2><table>` +
+  days.map(([date], i) => `<td tabindex="0" data-ix="0" aria-describedby="legend" data-date="${date}" id="day-${i}" data-level="1"></td>`).join('') +
+  '</table>' + days.map(([, text], i) => `<tool-tip id="tip-${i}" for="day-${i}" popover="manual">${text}</tool-tip>`).join('') +
+  '<tool-tip for="legend">Less</tool-tip>';
+
+test('reads a profile calendar only when its days add up to the total it states', () => {
+  const days: [string, string][] = [['2025-12-07', 'No contributions on December 7th.'], ['2025-12-08', '1 contribution on December 8th.'], ['2025-12-09', '1,204 contributions on December 9th.']];
+  assert.deepEqual(daysFromPage(page(days, '1,205'), '2025-12-07', '2026-12-10'),
+    [{ date: '2025-12-07', count: 0 }, { date: '2025-12-08', count: 1 }, { date: '2025-12-09', count: 1204 }]);
+  // Keeps only the days asked for.
+  assert.deepEqual(daysFromPage(page(days, '1,205'), '2025-12-07', '2025-12-08')?.length, 2);
+  // A total that doesn't add up, a day that can't be read, a calendar that starts late, or no calendar: none of them make a pond.
+  assert.equal(daysFromPage(page(days, '1,206'), '2025-12-07', '2026-12-10'), null);
+  assert.equal(daysFromPage(page([...days, ['2025-12-10', 'Something new on December 10th.']], '1,205'), '2025-12-07', '2026-12-10'), null);
+  assert.equal(daysFromPage(page(days.slice(1), '1,205'), '2025-12-07', '2026-12-10'), null);
+  assert.equal(daysFromPage('<html></html>', '2025-12-07', '2026-12-10'), null);
+});
