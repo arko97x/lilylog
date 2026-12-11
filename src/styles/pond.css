@@ -35,8 +35,10 @@
 .bubble {
   position: absolute; display: grid; place-items: center;
   min-width: 72px; min-height: 34px; padding: 8px 12px;
-  border: 1px solid #cbc9be; border-radius: 8px; background: #fbfaf3; color: #292d27;
-  box-shadow: 0 3px 8px #292d2714; font: 500 .8125rem/1.2 var(--sans); text-align: center; white-space: nowrap;
+  /* The lily pads' rim green (core/lily.ts, and the site's --accent); white on it is 6.4:1. */
+  --bubble-fill: #3d6a2d; --bubble-edge: #33592a;
+  border: 1px solid var(--bubble-edge); border-radius: 2px; background: var(--bubble-fill); color: #fff;
+  box-shadow: 0 3px 8px #17201c29; font: 500 .8125rem/1.2 var(--sans); text-align: center; white-space: nowrap;
   font-variant-numeric: tabular-nums; pointer-events: none;
   opacity: var(--bubble-open, 0);
   transform: translate3d(-50%, calc(-100% + (1 - var(--bubble-open, 0)) * 11px), 0) scale(calc(.96 + var(--bubble-open, 0) * .04));
@@ -48,7 +50,7 @@
 .bubble[data-side='below'] { transform: translate3d(-50%, calc((var(--bubble-open, 0) - 1) * 11px), 0) scale(calc(.96 + var(--bubble-open, 0) * .04)); transform-origin: 50% 0; }
 .bubble::after {
   content: ''; position: absolute; left: calc(50% + var(--bubble-arrow, 0px)); bottom: -4px; width: 7px; height: 7px;
-  border-right: 1px solid #cbc9be; border-bottom: 1px solid #cbc9be; background: #fbfaf3; transform: translateX(-50%) rotate(45deg);
+  border-right: 1px solid var(--bubble-edge); border-bottom: 1px solid var(--bubble-edge); background: var(--bubble-fill); transform: translateX(-50%) rotate(45deg);
 }
 .bubble[data-glide]::after { transition: left 260ms var(--ease); }
 .bubble[data-side='below']::after { top: -4px; bottom: auto; transform: translateX(-50%) rotate(225deg); }
