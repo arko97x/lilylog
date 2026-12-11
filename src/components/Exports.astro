@@ -1,14 +1,13 @@
 ---
 // Everything a visitor can take from a pond, one tab per way of using it.
 // Without JavaScript the tabs are hidden and every panel is shown in turn.
-interface Props { name: string; readme: string; embed: string; page: string; caption: string }
-const { name, readme, embed, page, caption } = Astro.props;
-const tabs = [
-  { id: 'readme', label: 'README' },
+interface Props { name: string; readme: string; embed: string; caption: string }
+const { name, readme, embed, caption } = Astro.props;
+const tabs: { id: string; label: string; short?: string }[] = [
+  { id: 'readme', label: 'README', short: '.md' },
   { id: 'embed', label: 'Embed' },
   { id: 'picture', label: 'Picture' },
   { id: 'video', label: 'Video' },
-  { id: 'link', label: 'Link' },
 ];
 ---
 
@@ -17,7 +16,7 @@ const tabs = [
   <div class="exports__tabs" role="tablist" aria-labelledby="exports-title" style={`--n:${tabs.length}`} data-tabs>
     <span class="exports__indicator" aria-hidden="true"></span>
     {tabs.map((tab, i) => (
-      <button class="exports__tab" type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{tab.label}</button>
+      <button class="exports__tab" type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{tab.short ?? tab.label}{tab.short && <span class="visually-hidden"> {tab.label}</span>}</button>
     ))}
   </div>
 
@@ -58,16 +57,6 @@ const tabs = [
         <button class="button" type="button" data-record data-caption={caption}>Record video</button>
       </div>
     </div>
-
-    <div class="exports__panel" role="tabpanel" id="panel-link" aria-labelledby="tab-link">
-      <h3 class="exports__label">Link</h3>
-      <p>This page. Shared, it previews as your pond.</p>
-      <pre class="exports__snippet" translate="no"><code id="link">{page}</code></pre>
-      <div class="exports__actions">
-        <button class="button" type="button" data-copy="link">Copy link</button>
-        <button class="button button--quiet" type="button" hidden data-share={page}>Share…</button>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -98,7 +87,6 @@ const tabs = [
   .exports__snippet { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--raised); color: var(--ink); font: 400 .8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .exports__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 2px; }
   .exports__actions :global(.button) { height: 40px; padding: 0 16px; font-size: 1rem; }
-  .exports__actions [hidden] { display: none; }
   /* Copying and recording need scripts: without them, the snippets stay selectable and the video isn't offered. */
   :global(html:not(.js)) [data-copy], :global(html:not(.js)) #panel-video { display: none; }
   .exports__more { color: var(--ink-2); font-size: .9375rem; }

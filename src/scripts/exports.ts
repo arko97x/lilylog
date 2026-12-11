@@ -1,5 +1,5 @@
-// The pond page's exports: tabs between them, copy the README snippet or the
-// link, share the link where the device can, and record a video.
+// The pond page's exports: tabs between them, copy a snippet or the page's
+// link, and record a video.
 import { recordPond, recordingType, type Recording } from './record.ts';
 
 // Tabs, following the ARIA tabs pattern: arrow keys, Home and End move and select.
@@ -58,11 +58,24 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach(button => {
   });
 });
 
-document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach(button => {
-  const data = { title: document.title, url: button.dataset.share! };
-  if (!navigator.canShare?.(data)) return;
-  button.hidden = false;
-  button.addEventListener('click', () => { navigator.share(data).catch(() => {}); });
+// The link button under the name: copies the page's address, shows a tick, and
+// says so to screen readers. Where copying is blocked, the device's share sheet.
+const copyStatus = document.querySelector<HTMLElement>('[data-copy-status]');
+document.querySelectorAll<HTMLButtonElement>('[data-copy-url]').forEach(button => {
+  const url = button.dataset.copyUrl!;
+  let timer = 0;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      if (navigator.canShare?.({ url })) navigator.share({ title: document.title, url }).catch(() => {});
+      return;
+    }
+    button.classList.add('is-done');
+    if (copyStatus) copyStatus.textContent = 'Link copied';
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { button.classList.remove('is-done'); if (copyStatus) copyStatus.textContent = ''; }, 1600);
+  });
 });
 
 const record = document.querySelector<HTMLButtonElement>('[data-record]');

@@ -50,10 +50,22 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
     <main id="main" class="wrap pond-page">
       <header class="who" data-rise-children>
         <h1 class="display" translate="no">{ok?.profile.name || name}</h1>
-        <p><a href={`https://github.com/${name}`}>github.com/{name}</a></p>
+        <div class="who__links">
+          {/* Lucide's link-2: copies this pond's address. */}
+          <button class="icon-button icon-button--primary" type="button" data-copy-url={page} aria-label="Copy link to this pond" title="Copy link">
+            <svg class="icon-button__idle" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17H7A5 5 0 0 1 7 7h2" /><path d="M15 7h2a5 5 0 1 1 0 10h-2" /><line x1="8" x2="16" y1="12" y2="12" /></svg>
+            <svg class="icon-button__done" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
+          </button>
+          {/* GitHub's mark, as Lucide drew it before it dropped brand icons. */}
+          <a class="icon-button icon-button--ghost" href={`https://github.com/${name}`} target="_blank" rel="noopener" title={`github.com/${name}`}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
+            <span class="visually-hidden">{name} on GitHub (opens in a new tab)</span>
+          </a>
+          <span class="visually-hidden" role="status" data-copy-status></span>
+        </div>
       </header>
       <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} /></div>
-      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} page={page} caption={caption} /></div>
+      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} caption={caption} /></div>
     </main>
   </Base>
 )}
@@ -64,7 +76,19 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
   .pond-page > * { min-width: 0; }
   .who { display: grid; gap: 4px; }
   .who h1 { font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3rem); overflow-wrap: anywhere; }
-  .who p { color: var(--ink-2); font-size: 1rem; }
+  .who__links { display: flex; gap: 4px; margin-top: 12px; }
+  .icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease), transform var(--quick) var(--ease); }
+  .icon-button:active { transform: scale(.96); }
+  .icon-button--primary { background: var(--ink); color: #fbfcfa; }
+  .icon-button--primary:hover { background: #2a3530; }
+  .icon-button--ghost { color: var(--ink-2); }
+  .icon-button--ghost:hover { background: var(--raised); color: var(--ink); }
+  .icon-button svg { grid-area: 1 / 1; transition: opacity var(--quick) var(--ease), scale var(--quick) var(--ease); }
+  .icon-button__done { opacity: 0; scale: .6; }
+  .icon-button.is-done .icon-button__idle { opacity: 0; scale: .6; }
+  .icon-button.is-done .icon-button__done { opacity: 1; scale: 1; }
+  /* Copying needs scripts; without them, the link is this page's own address. */
+  :global(html:not(.js)) [data-copy-url] { display: none; }
   .pond-page__exports { max-width: 36rem; }
 
   /* Desktop: the pond on the left and everything else beside it, all in one screen.
