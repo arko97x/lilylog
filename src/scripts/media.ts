@@ -15,6 +15,8 @@ export type Recording = { login: string; caption: string; key: (string | null)[]
 
 const OFF_SCALE_SIZE = 1.16;
 const FPS = 30;
+/** Signs every picture and video, under the pond. */
+const MARK = 'lilylog.arccc.co';
 /** The moment of the water in still pictures, as in the server's. */
 const STILL_TIME = 120_000;
 const TYPES = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
@@ -95,9 +97,12 @@ function pondCanvas(data: Recording, format: MediaFormat) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#17201c';
     ctx.fillText(data.caption, EDGE, water + 22);
+    // Where the pond came from, at the caption's end; on the key's line if a long caption leaves no room.
+    const captionEnd = EDGE + ctx.measureText(data.caption).width;
     ctx.textAlign = 'right';
     ctx.fillStyle = '#5f6b65';
-    ctx.fillText('lilylog', width - EDGE, water + 22);
+    const markRow = captionEnd + 16 + ctx.measureText(MARK).width <= width - EDGE ? water + 22 : water + 46;
+    ctx.fillText(MARK, width - EDGE, markRow);
     ctx.textAlign = 'left';
     ctx.font = '400 11px "IBM Plex Mono", monospace';
     let x = EDGE;
