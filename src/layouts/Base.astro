@@ -10,9 +10,11 @@ interface Props {
   imageAlt?: string;
 }
 const { title, description, image, imageAlt } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.url.origin).href;
+// Prerendered pages see their file name (about.html); visitors see /about.
+const path = Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/';
+const canonical = new URL(path, Astro.url.origin).href;
 const fullTitle = title === 'Lilylog' ? 'Lilylog · Your GitHub year, in bloom' : `${title} · Lilylog`;
-const here = Astro.url.pathname;
+const here = path;
 ---
 
 <!doctype html>
