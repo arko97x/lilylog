@@ -81,14 +81,24 @@ function water(width: number, height: number, clear: { x: number; y: number; r: 
   return `<g font-family="IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="${WATER_GLYPH_SIZE}" letter-spacing="${spacing}" dominant-baseline="central">${texts}</g>`;
 }
 
+/** The size of a pond's SVG of `weeks` weeks: its pond, and its caption below. */
+export function pondSvgSize(weeks: number, { cell = 96, columns = 9, caption = true }: Omit<SvgOptions, 'animated'> = {}) {
+  const edge = 16;
+  const width = columns * cell + 2 * edge;
+  const pondHeight = rowsFor(weeks, columns) * cell + 2 * edge;
+  return { edge, width, pondHeight, height: pondHeight + (caption ? 44 : 0) };
+}
+
+/** The picture of a pond the site serves (`/{user}.png`), in pixels. */
+export const PICTURE_WIDTH = 1792;
+export function pictureSize(weeks: number) {
+  const { width, height } = pondSvgSize(weeks);
+  return { width: PICTURE_WIDTH, height: Math.round(height * PICTURE_WIDTH / width) };
+}
+
 /** The pond as a standalone SVG document. */
 export function pondSvg(pond: Pond, { animated, cell = 96, columns = 9, caption = true }: SvgOptions): string {
-  const edge = 16;
-  const rows = rowsFor(pond.weeks.length, columns);
-  const width = columns * cell + 2 * edge;
-  const pondHeight = rows * cell + 2 * edge;
-  const captionHeight = caption ? 44 : 0;
-  const height = pondHeight + captionHeight;
+  const { edge, width, pondHeight, height } = pondSvgSize(pond.weeks.length, { cell, columns, caption });
 
   const clear: { x: number; y: number; r: number }[] = [];
   const open: { x: number; y: number }[] = [];

@@ -4,6 +4,7 @@ import Base from '../layouts/Base.astro';
 import Pond from '../components/Pond.astro';
 import ProfileForm from '../components/ProfileForm.astro';
 import Exports from '../components/Exports.astro';
+import { pictureSize } from '../render/svg.ts';
 import Button from '../components/Button.astro';
 import { describePond } from '../core/index.ts';
 import { lookup } from '../lib/github.ts';
@@ -72,7 +73,7 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
         </div>
       </header>
       <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} /></div>
-      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} caption={caption} /></div>
+      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} caption={caption} picture={pictureSize(pond.weeks.length)} /></div>
     </main>
   </Base>
 )}

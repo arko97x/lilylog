@@ -34,9 +34,9 @@
 .button::after { inset: 1px; background: var(--fill); }
 .button:active { transform: translateY(1px) scale(.99); }
 .button:focus-visible { outline-offset: 4px; border-radius: 0; }
-.button[disabled] { cursor: default; opacity: .6; transform: none; }
+.button[disabled], .button[aria-disabled='true'] { cursor: default; opacity: .6; transform: none; }
 @media (hover: hover) and (pointer: fine) {
-  .button:not([disabled]):hover { --cut: 4px; --edge: var(--edge-hover); --fill: var(--fill-hover); }
+  .button:not([disabled], [aria-disabled='true']):hover { --cut: 4px; --edge: var(--edge-hover); --fill: var(--fill-hover); }
 }
 
 .button--quiet {
@@ -53,7 +53,7 @@
 .button--ghost:hover { color: var(--ink); }
 
 .button--sm { --height: 40px; --cut: 5px; padding: 0 15px 0 17px; font-size: 1rem; }
-@media (hover: hover) and (pointer: fine) { .button--sm:not([disabled]):hover { --cut: 3px; } }
+@media (hover: hover) and (pointer: fine) { .button--sm:not([disabled], [aria-disabled='true']):hover { --cut: 3px; } }
 .button--icon { width: var(--height); padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,7 @@
 // The pond page's exports: tabs between them, copy a snippet or the page's
-// link, and record a video.
-import { recordPond, recordingType, type Recording } from './record.ts';
+// link, and make a picture or video in the chosen size.
+import { FORMATS, mediaSize } from '../render/formats.ts';
+import { pondPicture, recordPond, recordingType, type Recording } from './media.ts';
 
 // Tabs, following the ARIA tabs pattern: arrow keys, Home and End move and select.
 document.querySelectorAll<HTMLElement>('[data-tabs]').forEach(list => {
@@ -118,45 +119,109 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy-url]').forEach(button =
   });
 });
 
-const record = document.querySelector<HTMLButtonElement>('[data-record]');
-const status = document.querySelector<HTMLElement>('[data-record-status]');
-const progress = document.querySelector<HTMLElement>('[data-record-progress]');
-const actions = document.querySelector<HTMLElement>('[data-record-actions]');
+// Media: a picture or a video, in a size, both drawn here from one layout, so a
+// size's picture and video match. Without scripts, the button is a plain link
+// to the server's picture.
+const media = document.querySelector<HTMLElement>('[data-media]');
 const data = document.querySelector<HTMLScriptElement>('[data-pond-data]');
-if (record && status && progress && actions && data) {
-  if (!recordingType()) {
-    record.disabled = true;
-    status.textContent = 'This browser can’t record video. Chrome, Edge, Firefox and Safari can.';
-  }
-  let download: HTMLAnchorElement | null = null;
+if (media && data) {
+  const go = media.querySelector<HTMLAnchorElement>('[data-media-go]')!;
+  const note = media.querySelector<HTMLElement>('[data-media-note]')!;
+  const status = media.querySelector<HTMLElement>('[data-media-status]')!;
+  const progress = media.querySelector<HTMLElement>('[data-media-progress]')!;
+  const fieldsets = [...media.querySelectorAll<HTMLFieldSetElement>('fieldset')];
+  const login = media.dataset.login!;
+  const canRecord = !!recordingType();
+  let busy = false;
+
+  // From here the link is a button: it draws or records, then saves.
+  go.removeAttribute('href');
+  go.removeAttribute('download');
+  go.setAttribute('role', 'button');
+  go.tabIndex = 0;
+
+  const chosen = () => {
+    const kind = media.querySelector<HTMLInputElement>('[name="media-kind"]:checked')?.value === 'video' ? 'video' : 'image';
+    const id = media.querySelector<HTMLInputElement>('[name="media-format"]:checked')?.value;
+    return { kind, format: FORMATS.find(format => format.id === id) ?? FORMATS[0]! };
+  };
+  // The original's height follows its pond's rows.
+  const weeks = (JSON.parse(data.textContent ?? '{}') as Recording).weeks?.length ?? 53;
+  const size = (format: typeof FORMATS[number]) => {
+    const { width, height } = mediaSize(weeks, format);
+    return `${width.toLocaleString('en')} × ${height.toLocaleString('en')}`;
+  };
+  // One label for a size's picture and video: the choice above says which it is.
+  const videoType = recordingType()?.startsWith('video/mp4') ? 'MP4' : 'WebM';
+  const label = (kind: string, format: typeof FORMATS[number]) => format.action ? `Download ${format.action}` : `Download ${kind === 'image' ? 'PNG' : videoType}`;
+
+  // A size's picture and video are described the same way: what, how big, and what for.
+  const update = () => {
+    const { kind, format } = chosen();
+    status.textContent = '';
+    go.textContent = label(kind, format);
+    const what = kind === 'image' ? 'A still picture' : 'A video';
+    note.textContent = `${what}, ${size(format)}${format.use ? `, ${format.use}` : ''}.`;
+    if (kind === 'image') {
+      go.removeAttribute('aria-disabled');
+    } else {
+      if (canRecord) go.removeAttribute('aria-disabled');
+      else { go.setAttribute('aria-disabled', 'true'); status.textContent = 'This browser can’t record video. Chrome, Edge, Firefox and Safari can.'; }
+    }
+  };
+  fieldsets.forEach(set => set.addEventListener('change', update));
+  update();
+
+  const save = (blob: Blob, name: string) => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  };
+  const lock = (locked: boolean) => { busy = locked; fieldsets.forEach(set => { set.disabled = locked; }); go.setAttribute('aria-disabled', String(locked)); };
   const show = (done: number) => {
     progress.style.setProperty('--done', done.toFixed(3));
-    status.textContent = `Recording… ${Math.round(done * 100)}%`;
+    progress.setAttribute('aria-valuenow', String(Math.round(done * 100)));
   };
-  record.addEventListener('click', async () => {
+
+  const run = async () => {
+    const { kind, format } = chosen();
+    if (busy || go.getAttribute('aria-disabled') === 'true') return;
     const recording = JSON.parse(data.textContent ?? '{}') as Recording;
-    recording.caption = record.dataset.caption ?? recording.login;
-    record.disabled = true;
-    if (download) { URL.revokeObjectURL(download.href); download.remove(); download = null; }
+    recording.caption = media.dataset.caption ?? recording.login;
+    const suffix = format.height ? `-${format.id}` : '';
+    if (kind === 'image') {
+      lock(true);
+      status.textContent = '';
+      try {
+        save(await pondPicture(recording, format), `${login}-pond${suffix}.png`);
+      } catch {
+        status.textContent = 'That didn’t work. Try again, or try another browser.';
+      } finally { lock(false); }
+      return;
+    }
+    // A video: the button holds "Recording…" while the bar fills, then the file saves itself.
+    // The line under the description only ever speaks up when something fails.
+    lock(true);
+    go.style.minWidth = `${go.offsetWidth}px`; // so the shorter label doesn't move anything
+    go.textContent = 'Recording…';
+    status.textContent = '';
     progress.hidden = false;
     show(0);
     try {
-      const { blob, extension } = await recordPond(recording, show);
-      download = document.createElement('a');
-      download.href = URL.createObjectURL(blob);
-      download.download = `${recording.login}-pond.${extension}`;
-      download.textContent = `Download ${extension.toUpperCase()}`;
-      download.className = 'button button--sm'; // as Button.astro renders size="sm"
-      actions.prepend(download);
-      status.textContent = `${extension.toUpperCase()}, ${(blob.size / 1_000_000).toFixed(1)} MB`;
-      record.classList.add('button--quiet');
-      download.focus();
+      const { blob, extension } = await recordPond(recording, format, show);
+      save(blob, `${login}-pond${suffix}.${extension}`);
     } catch {
       status.textContent = 'Recording failed. Try again, or try another browser.';
     } finally {
       progress.hidden = true;
-      record.disabled = false;
-      record.textContent = 'Record again';
+      go.style.minWidth = '';
+      go.textContent = label(kind, format);
+      lock(false);
     }
-  });
+  };
+  go.addEventListener('click', event => { event.preventDefault(); run(); });
+  // Without its href the link no longer answers Enter on its own; as a button it answers Space too.
+  go.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); run(); } });
 }

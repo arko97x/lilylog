@@ -1,15 +1,19 @@
 ---
 import Button from './Button.astro';
+import { FORMATS } from '../render/formats.ts';
 // Everything a visitor can take from a pond, one tab per way of using it.
 // Without JavaScript the tabs are hidden and every panel is shown in turn.
-interface Props { name: string; readme: string; embed: string; caption: string }
-const { name, readme, embed, caption } = Astro.props;
-const tabs: { id: string; label: string; short?: string }[] = [
+interface Props { name: string; readme: string; embed: string; caption: string; picture: { width: number; height: number } }
+const { name, readme, embed, caption, picture } = Astro.props;
+// Without scripts the panel offers just the server's picture, described here; with them, exports.ts describes each choice.
+const pictureText = `A still picture, ${picture.width.toLocaleString('en')} × ${picture.height.toLocaleString('en')}.`;
+const tabs: { id: string; label: string; short?: string; icon?: boolean }[] = [
   { id: 'readme', label: 'README', short: '.md' },
   { id: 'embed', label: 'Embed' },
-  { id: 'picture', label: 'Picture' },
-  { id: 'video', label: 'Video' },
+  { id: 'media', label: 'Media', icon: true },
 ];
+// A size's tile shows a small frame of its shape, at most 14 pixels either way.
+const shape = (ratio: number) => ratio >= 1 ? `width: 14px; height: ${(14 / ratio).toFixed(1)}px` : `width: ${(14 * ratio).toFixed(1)}px; height: 14px`;
 ---
 
 <section class="exports" aria-labelledby="exports-title" data-exports>
@@ -17,7 +21,7 @@ const tabs: { id: string; label: string; short?: string }[] = [
   <div class="exports__tabs" role="tablist" aria-labelledby="exports-title" style={`--n:${tabs.length}`} data-tabs>
     <span class="exports__indicator" aria-hidden="true"></span>
     {tabs.map((tab, i) => (
-      <button class="exports__tab" type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{tab.short ?? tab.label}{tab.short && <span class="visually-hidden"> {tab.label}</span>}</button>
+      <button class="exports__tab" type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{tab.icon && <svg class="exports__tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>}{tab.short ?? tab.label}{tab.short && <span class="visually-hidden"> {tab.label}</span>}</button>
     ))}
   </div>
 
@@ -41,21 +45,30 @@ const tabs: { id: string; label: string; short?: string }[] = [
       </div>
     </div>
 
-    <div class="exports__panel" role="tabpanel" id="panel-picture" aria-labelledby="tab-picture">
+    <div class="exports__panel" role="tabpanel" id="panel-media" aria-labelledby="tab-media" data-media data-login={name} data-caption={caption}>
       <h3 class="exports__label">Picture</h3>
-      <p>A still picture of the pond and its key, 1,792 pixels wide.</p>
+      {/* Choosing needs scripts: without them, this is the original picture's download. */}
+      <fieldset class="media__kind">
+        <legend class="visually-hidden">Picture or video</legend>
+        <label><input type="radio" name="media-kind" value="image" checked /> Image</label>
+        <label><input type="radio" name="media-kind" value="video" /> Video</label>
+      </fieldset>
+      <fieldset class="media__formats">
+        <legend class="visually-hidden">Size</legend>
+        {FORMATS.map((format, i) => (
+          <label class="format">
+            <input class="visually-hidden" type="radio" name="media-format" value={format.id} checked={i === 0} />
+            <span class="format__shape" aria-hidden="true"><span style={shape(format.height ? format.width / format.height : 5 / 4)}></span></span>
+            <span class="format__name">{format.name}</span>
+            <span class="format__ratio">{format.ratio}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p data-media-note>{pictureText}</p>
+      <div class="exports__progress" hidden role="progressbar" aria-label="Recording" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-media-progress><span></span></div>
+      <p class="exports__status" data-media-status aria-live="polite"></p>
       <div class="exports__actions">
-        <Button size="sm" href={`/${name}.png?download`} download={`${name}-pond.png`}>Download PNG</Button>
-      </div>
-    </div>
-
-    <div class="exports__panel" role="tabpanel" id="panel-video" aria-labelledby="tab-video">
-      <h3 class="exports__label">Video</h3>
-      <p>One full sway, nine seconds long, so it loops. Recorded in your browser; nothing is uploaded.</p>
-      <div class="exports__progress" hidden data-record-progress><span></span></div>
-      <p class="exports__status" data-record-status aria-live="polite"></p>
-      <div class="exports__actions" data-record-actions>
-        <Button size="sm" data-record data-caption={caption}>Record video</Button>
+        <Button size="sm" href={`/${name}.png?download`} download={`${name}-pond.png`} data-media-go>Download PNG</Button>
       </div>
     </div>
   </div>
@@ -75,6 +88,8 @@ const tabs: { id: string; label: string; short?: string }[] = [
   .exports__tab { position: relative; z-index: 1; height: 34px; padding: 0 4px; border: 0; border-radius: 2px; background: none; color: var(--ink-2); font-size: .875rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--quick) var(--ease); -webkit-tap-highlight-color: transparent; }
   .exports__tab:hover, .exports__tab[aria-selected='true'] { color: var(--ink); }
   .exports__tab:focus-visible { outline-offset: -2px; border-radius: 2px; }
+  .exports__tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .exports__tab-icon { flex: none; }
 
   /* All panels share one cell, so the card keeps the tallest one's height and never jumps. */
   .exports__panels { display: grid; gap: 24px; }
@@ -87,13 +102,31 @@ const tabs: { id: string; label: string; short?: string }[] = [
   .exports__snippet { margin: 0; padding: 10px 12px; border-radius: 2px; background: var(--raised); color: var(--ink); font: 400 .8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .exports__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 2px; }
   /* Copying and recording need scripts: without them, the snippets stay selectable and the video isn't offered. */
-  :global(html:not(.js)) [data-copy], :global(html:not(.js)) #panel-video { display: none; }
+  :global(html:not(.js)) [data-copy], :global(html:not(.js)) .media__kind, :global(html:not(.js)) .media__formats { display: none; }
   .exports__more { color: var(--ink-2); font-size: .9375rem; }
   .exports__status { color: var(--ink-3); font-size: .9375rem; font-variant-numeric: tabular-nums; }
   .exports__status:empty { display: none; }
   .exports__progress { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
   .exports__progress span { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--primary); transform-origin: left; scale: var(--done, 0) 1; }
   .exports__progress[hidden] { display: none; }
+
+  /* Image or video: plain radios in the primary pink. */
+  .media__kind { display: flex; gap: 20px; margin: 0; padding: 0; border: 0; color: var(--ink); font-size: .9375rem; }
+  .media__kind label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .media__kind input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+
+  /* Sizes: tiles, each with a small frame of its shape. */
+  /* Three across, two in a narrow card. The name has the tile's full width; the shape sits beside the ratio. */
+  .media__formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(96px, calc((100% - 12px) / 3)), 1fr)); gap: 6px; margin: 0; padding: 0; border: 0; }
+  .format { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 7px 8px 7px 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: box-shadow var(--quick) var(--ease), background-color var(--quick) var(--ease); -webkit-tap-highlight-color: transparent; }
+  .format:hover { background: var(--raised); }
+  .format:has(:checked) { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .format:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .format__shape { grid-column: 2; grid-row: 2; display: grid; place-items: center; width: 14px; height: 14px; }
+  .format__shape span { box-sizing: border-box; border: 1.25px solid var(--ink-3); border-radius: 1px; }
+  .format:has(:checked) .format__shape span { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
+  .format__name { grid-column: 1 / 3; grid-row: 1; color: var(--ink); font-size: .875rem; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .format__ratio { grid-column: 1; grid-row: 2; color: var(--ink-3); font: 400 .75rem/1.3 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 360px) {
     .exports { padding: 16px; }
     .exports__tab { font-size: .8125rem; }
