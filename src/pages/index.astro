@@ -1,46 +1,64 @@
 ---
-// The landing page: the promise, one field, and a real pond, the maker's own.
+// The landing page: a pond filling the first screen, with the promise written
+// on the water and one field to grow your own. The pond is a made-up year,
+// frozen in time (lib/sample.ts), so the page is static.
 import Base from '../layouts/Base.astro';
-import Pond from '../components/Pond.astro';
 import ProfileForm from '../components/ProfileForm.astro';
-import { describePond } from '../core/index.ts';
-import { lookup } from '../lib/github.ts';
-import { setCache } from '../lib/cache.ts';
-
-export const prerender = false;
-const SAMPLE = 'arko97x';
-const sample = await lookup(SAMPLE);
-const pond = sample.ok ? describePond(sample.days) : null;
-const typed = Astro.url.searchParams.get('u');
-const error = typed === null ? undefined : typed.trim() ? 'That isn’t a GitHub username' : 'Type a GitHub username';
-setCache(Astro.response.headers, typed === null && pond ? 'pond' : 'never');
 ---
 
-<Base title="Lilylog" description="Lilylog grows a GitHub profile’s last year into a lily pond: one lily per week, from open water to full bloom." image={pond ? `/${SAMPLE}.png` : undefined} imageAlt={pond?.summary}>
+<Base title="Lilylog" description="Lilylog grows a GitHub profile’s last year into a lily pond: one lily per week, from open water to full bloom." image="/og.png" imageAlt="A lily pond: one lily for each week of a year, from open water to full bloom." flush>
   <main id="main">
-    <section class="hero wrap">
-      <div class="hero__text">
-        <h1 class="display">Your GitHub year, in bloom.</h1>
+    <section class="hero" data-hero>
+      <canvas class="hero__water" aria-hidden="true"></canvas>
+      <div class="hero__lilies" aria-hidden="true"></div>
+      <div class="hero__content">
+        <h1 class="display hero__title">
+          <span class="visually-hidden">Your GitHub year, in bloom.</span>
+          <span class="hero__words" aria-hidden="true"><span class="hero__line">Y<span class="hero__o">o<span class="hero__base"></span></span>ur GitHub year,</span> <span class="hero__line">in bl<span class="hero__o">o<span class="hero__base"></span></span><span class="hero__o">o<span class="hero__base"></span></span>m.</span></span>
+        </h1>
         <p class="hero__lede">With every push, watch your pond bloom.</p>
-        <ProfileForm value={typed ?? ''} error={error} />
-      </div>
-      {pond && (
-        <div class="hero__pond">
-          <Pond pond={pond} login={SAMPLE} label={`${SAMPLE} · ${pond.countLabel.toLowerCase()} in the last year`} />
+        <div class="hero__panel">
+          <ProfileForm />
         </div>
-      )}
+      </div>
     </section>
   </main>
 </Base>
 
+<script>
+  import '../scripts/hero.ts';
+</script>
+
 <style>
   .hero {
-    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center;
-    gap: clamp(32px, 5vw, 80px); min-height: min(calc(100dvh - 72px), 860px); padding-block: 32px 64px;
+    position: relative; overflow: hidden; display: grid; place-items: center;
+    min-height: max(calc(100svh - 72px), 600px); padding: 64px var(--gutter);
+    background: var(--water); -webkit-tap-highlight-color: transparent;
   }
-  h1 { font-size: clamp(2.75rem, 1.4rem + 4.4vw, 5.25rem); }
+  .hero__water, .hero__lilies { position: absolute; inset: 0; }
+  .hero__water { width: 100%; height: 100%; }
+  .hero__content { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; width: 100%; }
+  .hero__title { font-size: clamp(3rem, 1.2rem + 5.6vw, 6.75rem); line-height: 1.04; }
+  .hero__line { display: inline-block; }
+  /* With JavaScript the o's are lilies from the first paint (scripts/hero.ts); without it they stay letters. */
+  :global(.js) .hero__o { color: transparent; }
+  /* Marks the baseline, so each o's lily sits where its letter's ink would be. */
+  .hero__base { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
   .hero__lede { margin: 20px 0 40px; color: var(--ink-2); font-size: 1.25rem; text-wrap: pretty; }
-  @media (max-width: 880px) {
-    .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 24px; }
+  .hero__panel {
+    width: min(100%, 568px); padding: 24px; border-radius: 12px; text-align: left;
+    background: var(--page); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(23 32 28 / .06);
   }
+  @media (max-width: 520px) {
+    .hero { padding-block: 48px; }
+    .hero__panel { padding: 20px; }
+  }
+
+  /* The lilies are made by scripts/hero.ts, so these rules reach them globally. */
+  .hero :global(.hero-lily) { position: absolute; pointer-events: none; }
+  .hero :global(.hero-lily__sway) { position: absolute; inset: 0; animation: lily-sway 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 9s) infinite; }
+  .hero :global(.hero-lily canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero :global(.hero-lily__bloom) { animation: lily-sway-bloom 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 8.65s) infinite; }
+  .hero.is-still :global(.hero-lily__sway), .hero.is-still :global(.hero-lily__bloom) { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .hero :global(.hero-lily__sway), .hero :global(.hero-lily__bloom) { animation: none; } }
 </style>

@@ -22,6 +22,14 @@ const hint = 'Any public GitHub profile';
     const input = form.querySelector('input')!;
     const hint = form.querySelector<HTMLElement>('.lookup__hint')!;
     const button = form.querySelector('button')!;
+    // A name sent back by /go (the form without JavaScript) arrives as ?u=.
+    const sentBack = new URLSearchParams(location.search).get('u');
+    if (sentBack !== null && !input.value) {
+      input.value = sentBack;
+      input.setAttribute('aria-invalid', 'true');
+      hint.textContent = sentBack.trim() ? 'That isn’t a GitHub username' : 'Type a GitHub username';
+      history.replaceState(null, '', location.pathname);
+    }
     input.addEventListener('input', () => {
       input.removeAttribute('aria-invalid');
       hint.textContent = hint.dataset.hint ?? '';

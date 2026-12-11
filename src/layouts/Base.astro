@@ -8,8 +8,10 @@ interface Props {
   description: string;
   image?: string;
   imageAlt?: string;
+  /** The page ends in something full-bleed (the landing pond): the footer sits right under it, with no rule. */
+  flush?: boolean;
 }
-const { title, description, image, imageAlt } = Astro.props;
+const { title, description, image, imageAlt, flush = false } = Astro.props;
 // Prerendered pages see their file name (about.html); visitors see /about.
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/';
 const canonical = new URL(path, Astro.url.origin).href;
@@ -21,6 +23,7 @@ const here = path;
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -50,7 +53,7 @@ const here = path;
     </header>
     <slot />
     <footer class="wrap">
-      <div class="site-footer">
+      <div class:list={["site-footer", { "site-footer--flush": flush }]}>
         <p>Free, open source, and not affiliated with GitHub.</p>
         <ul>
           <li><a href="https://www.arccc.co">Made by Arko</a></li>
@@ -72,6 +75,7 @@ const here = path;
   .site-header nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--line-strong); }
 
   .site-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; padding-block: 32px 40px; margin-top: 96px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 1rem; }
+  .site-footer--flush { margin-top: 0; border-top: 0; }
   .site-footer ul { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .site-footer a { color: var(--ink-2); }
   @media (max-width: 560px) { .site-header nav { gap: 16px; } .site-footer { flex-direction: column; } }
