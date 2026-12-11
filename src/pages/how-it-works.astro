@@ -1,11 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import Prose from '../components/Prose.astro';
-import { bandsFor, rangeFor, type Level } from '../core/index.ts';
+import { BACKING, LEGEND_SHAPE, WATER, bandsFor, lilyDots, rangeFor, type Level } from '../core/index.ts';
 
 // The worked example comes from the core, so it can't drift from the rule.
 const example = { reference: 40, capped: false, bands: bandsFor(40) };
-const stages = ['Pad', 'Bud', 'Opening flower', 'Full bloom'];
+const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map((stage, index) => {
+  const level = index as Level;
+  return { stage, level, lily: lilyDots(level, LEGEND_SHAPE) };
+});
 ---
 
 <Base title="How it works" description="How Lilylog grows a GitHub year into a pond, and what it can and can’t show.">
@@ -17,7 +20,28 @@ const stages = ['Pad', 'Bud', 'Opening flower', 'Full bloom'];
     <p>A lily grows with its week’s share of your busiest week, in four equal steps. Every pond prints its scale underneath, so any lily can be read back as a number. If your busiest week had 40 contributions:</p>
     <table class="scale">
       <tbody>
-        {stages.map((stage, i) => <tr><th scope="row">{stage}</th><td class="mono">{rangeFor(example, (i + 1) as Level)} a week</td></tr>)}
+        {stages.map(({ stage, level, lily }) => (
+          <tr>
+            <th scope="row">
+              <span class="scale__stage">
+                <svg class="scale__sample" viewBox="-50 -50 100 100" width="56" height="56" aria-hidden="true" focusable="false">
+                  <rect x="-50" y="-50" width="100" height="100" rx="12" fill={WATER} />
+                  {level === 0
+                    ? <text x="0" y="2" text-anchor="middle" dominant-baseline="middle" class="scale__water">~</text>
+                    : <>
+                        {lily.pad.map(dot => <circle cx={dot.x * 100} cy={dot.y * 100} r={dot.r * 100} fill={dot.color} />)}
+                        <g fill={BACKING.color}>
+                          {lily.bloom.map(dot => <rect x={(dot.x - BACKING.width / 2) * 100} y={(dot.y - BACKING.height / 2) * 100} width={BACKING.width * 100} height={BACKING.height * 100} />)}
+                        </g>
+                        {lily.bloom.map(dot => <circle cx={dot.x * 100} cy={dot.y * 100} r={dot.r * 100} fill={dot.color} />)}
+                      </>}
+                </svg>
+                <span>{stage}</span>
+              </span>
+            </th>
+            <td class="mono"><span class="scale__range">{rangeFor(example, level)}</span> <span class="scale__unit">a week</span></td>
+          </tr>
+        ))}
       </tbody>
     </table>
     <p>The scale is yours alone, so a pond compares your weeks with each other, not with anyone else’s. The total under the pond is the number to compare.</p>
@@ -38,8 +62,17 @@ const stages = ['Pad', 'Bud', 'Opening flower', 'Full bloom'];
 </Base>
 
 <style>
-  .scale { margin: 20px 0 16px; border-collapse: collapse; min-width: min(100%, 22rem); }
-  .scale th, .scale td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
-  .scale th { font-weight: 500; padding-right: 32px; }
+  .scale { width: 100%; margin: 20px 0 16px; border-collapse: collapse; }
+  .scale th, .scale td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  .scale th { font-weight: 500; padding-right: 24px; }
   .scale td { color: var(--ink-2); }
+  .scale__stage { display: flex; align-items: center; gap: 16px; }
+  .scale__sample { flex: none; width: 56px; height: 56px; }
+  .scale__water { fill: #4f879d; font: 400 40px var(--mono); }
+  .scale__range, .scale__unit { display: inline-block; white-space: nowrap; }
+  @media (max-width: 520px) {
+    .scale th { padding-right: 16px; }
+    .scale__stage { gap: 12px; }
+    .scale__sample { width: 44px; height: 44px; }
+  }
 </style>
