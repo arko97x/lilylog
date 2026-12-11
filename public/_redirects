@@ -1,0 +1,3 @@
+# Netlify's own address for the site sends everyone to its domain, keeping the path and query.
+https://lilylog.netlify.app/*  https://lilylog.arccc.co/:splat  301!
+http://lilylog.netlify.app/*   https://lilylog.arccc.co/:splat  301!
