@@ -36,10 +36,7 @@ const recording = JSON.stringify({ login, key: key.slice(1).map(({ range }) => r
     <Bubble class="pond__tip" />
   </div>
   <figcaption class="pond__caption">
-    <p class="pond__says">
-      <span>{label ?? <><span class="pond__count">{pond.countLabel}</span> in the last year</>}</span>
-      <button class="pond__pause" type="button" aria-pressed="false" data-pause>Pause</button>
-    </p>
+    <p>{label ?? <><span class="pond__count">{pond.countLabel}</span> in the last year</>}</p>
     <ul class="pond__key" aria-label="Contributions a week, by stage">
       {key.map(({ level, stage, range }) => (
         <li class:list={{ 'is-empty': range === null }}>
@@ -87,10 +84,6 @@ const recording = JSON.stringify({ login, key: key.slice(1).map(({ range }) => r
   .pond__water :global(.pond__tip) { z-index: 3; top: 0; left: 0; translate: var(--tip-x, 0) var(--tip-y, 0); }
 
   .pond__caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: 1rem; }
-  .pond__says { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-  .pond__pause { padding: 0; border: 0; background: none; color: var(--ink-3); font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .2em; cursor: pointer; transition: color var(--quick) var(--ease); }
-  .pond__pause:hover { color: var(--ink); }
-  @media (prefers-reduced-motion: reduce) { .pond__pause { display: none; } }
   .pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
   .pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-2); }
   .pond__key li { display: inline-flex; align-items: center; gap: 6px; }

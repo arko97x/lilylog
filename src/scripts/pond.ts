@@ -66,7 +66,7 @@ function pond(figure: HTMLElement) {
 
   const stop = () => { cancelAnimationFrame(frame); frame = 0; previous = 0; };
   const tick = (now: number) => {
-    if (!visible || document.hidden || reduced.matches || paused) { stop(); return; }
+    if (!visible || document.hidden || reduced.matches) { stop(); return; }
     if (previous) clock += Math.min(now - previous, 50);
     previous = now;
     if (now - lastDraw >= 1000 / WATER_FPS) {
@@ -76,17 +76,8 @@ function pond(figure: HTMLElement) {
     }
     frame = requestAnimationFrame(tick);
   };
-  // Visitors can stop the motion; it stays stopped until they start it again.
-  let paused = false;
-  const pause = figure.querySelector<HTMLButtonElement>('[data-pause]');
-  pause?.addEventListener('click', () => {
-    paused = !paused;
-    pause.textContent = paused ? 'Play' : 'Pause';
-    pause.setAttribute('aria-pressed', String(paused));
-    sync();
-  });
   const sync = () => {
-    const still = !visible || reduced.matches || paused;
+    const still = !visible || reduced.matches;
     water.classList.toggle('is-still', still);
     if (!still && !document.hidden) { if (!frame) frame = requestAnimationFrame(tick); }
     else { stop(); draw(); }
