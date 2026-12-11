@@ -1,17 +1,10 @@
 {
+  "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    "target": "es2022",
-    "lib": ["es2022"],
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
     "types": ["node"],
-    "strict": true,
     "noUncheckedIndexedAccess": true,
-    "verbatimModuleSyntax": true,
-    "erasableSyntaxOnly": true,
-    "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "skipLibCheck": true
+    "erasableSyntaxOnly": true
   },
-  "include": ["src"]
+  "include": [".astro/types.d.ts", "src"],
+  "exclude": ["dist"]
 }
