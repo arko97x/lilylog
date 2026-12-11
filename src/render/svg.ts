@@ -116,15 +116,15 @@ export function pondSvg(pond: Pond, { animated, cell = 96, columns = 9, caption 
   let foot = '';
   if (caption) {
     const y = pondHeight + 22;
-    let x = width;
+    let x = width - edge;
     let key = '';
-    // The printed key, right-aligned: each stage's range beside its lily.
+    // Anchor each label's end, so the key keeps the caption's padding regardless of font metrics.
     for (const level of [4, 3, 2, 1] as Level[]) {
       const range = rangeFor(pond.scale, level);
       if (!range) continue;
       const text = level === 4 ? `${range} a week` : range;
+      key = `<text x="${n(x)}" y="${y}" text-anchor="end">${escape(text)}</text>` + key;
       x -= text.length * 6.6 + 4;
-      key = `<text x="${n(x)}" y="${y}">${escape(text)}</text>` + key;
       x -= 22;
       key = `<g transform="translate(${n(x + 9)} ${y}) scale(.18)"><use href="#p${level}"/>${level > 1 ? `<use href="#b${level}"/>` : ''}</g>` + key;
       x -= 10;
