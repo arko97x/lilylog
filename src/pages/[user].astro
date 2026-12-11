@@ -32,7 +32,8 @@ if (problem) {
 const ok = result?.ok ? result : null;
 const pond = ok ? describePond(ok.days) : null;
 const name = ok?.profile.login ?? login ?? asked;
-const origin = Astro.url.origin;
+// Snippets point at the primary domain (astro.config.mjs) however this page was reached; locally, at the dev server.
+const origin = import.meta.env.DEV || !Astro.site ? Astro.url.origin : Astro.site.origin;
 const page = `${origin}/${name}`;
 const readme = `[![${name}’s pondtribution graph](${origin}/${name}.svg)](${page})`;
 const embed = `<script src="${origin}/embed.js" defer></script>\n<lily-log user="${name}"></lily-log>`;

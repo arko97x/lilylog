@@ -10,7 +10,7 @@ import { growPond } from '../scripts/pond.ts';
 /** styles/pond.css, inlined at bundle time. */
 declare const __POND_CSS__: string;
 
-const FALLBACK = 'https://lilylog.netlify.app';
+const FALLBACK = 'https://lilylog.arccc.co';
 const script = document.currentScript as HTMLScriptElement | null;
 const ORIGIN = script?.src ? new URL(script.src).origin : FALLBACK;
 
