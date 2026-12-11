@@ -17,6 +17,9 @@
   --line-strong: rgb(23 32 28 / .18);
   --water: #e7f1ef;
   --accent: #3d6a2d;
+  /* The lilies' darkest petal pink (core/lily.ts); white text on it is 5.4:1. */
+  --primary: #bb3866;
+  --primary-hover: #a8305c;
   --vein: #dbe9c4;
 
   --display: 'Redaction 50', Georgia, serif;
@@ -67,11 +70,11 @@ a:hover { text-decoration-color: currentColor; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 48px; padding: 0 20px; border: 0; border-radius: 8px;
-  background: var(--ink); color: #fbfcfa; font-weight: 500; text-decoration: none; cursor: pointer;
+  background: var(--primary); color: #fff; font-weight: 500; text-decoration: none; cursor: pointer;
   transition: background-color var(--quick) var(--ease), transform var(--quick) var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-.button:hover { background: #2a3530; }
+.button:hover { background: var(--primary-hover); }
 .button:active { transform: scale(.98); }
 .button--quiet { height: 40px; padding: 0 16px; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 1rem; }
 .button--quiet:hover { background: var(--raised); }
