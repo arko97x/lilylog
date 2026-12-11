@@ -97,7 +97,7 @@ The water began as an [ASCII water study](https://www.arccc.co/work/#ascii-water
 
 Lilylog isn't affiliated with or endorsed by GitHub.
 
-Made by [Arko](https://www.arccc.co). If you'd like to support it, you can [buy him a coffee](https://buymeacoffee.com/arccc_co).
+Made by [Arko](https://www.arccc.co), assisted by Claude Code and OpenAI Codex. If you'd like to support it, you can [buy him a coffee](https://buymeacoffee.com/arccc_co).
 
 ## License
 
