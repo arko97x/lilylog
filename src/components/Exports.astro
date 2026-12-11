@@ -12,7 +12,7 @@ const tabs: { id: string; label: string; short?: string }[] = [
 ---
 
 <section class="exports" aria-labelledby="exports-title" data-exports>
-  <h2 id="exports-title" class="exports__title display">Take it with you</h2>
+  <h2 id="exports-title" class="visually-hidden">Take it with you</h2>
   <div class="exports__tabs" role="tablist" aria-labelledby="exports-title" style={`--n:${tabs.length}`} data-tabs>
     <span class="exports__indicator" aria-hidden="true"></span>
     {tabs.map((tab, i) => (
@@ -66,7 +66,6 @@ const tabs: { id: string; label: string; short?: string }[] = [
 
 <style>
   .exports { padding: 20px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .04), 0 8px 24px -12px rgb(23 32 28 / .08); }
-  .exports__title { font-size: 1.625rem; margin-bottom: 16px; }
 
   /* A segmented control: equal tabs, with a raised pill that slides to the chosen one. */
   .exports__tabs { position: relative; display: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); padding: 3px; border-radius: 10px; background: var(--raised); }
