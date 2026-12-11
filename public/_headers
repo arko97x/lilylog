@@ -1,0 +1,3 @@
+# Netlify response headers. The <lily-log> embed loads the water font from other sites.
+/fonts/*
+  Access-Control-Allow-Origin: *

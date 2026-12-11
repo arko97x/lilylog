@@ -68,7 +68,7 @@ export function drawWater(context: CanvasRenderingContext2D, surface: Surface, f
   const { x: sx, y: sy } = WATER_SPACING;
   context.fillStyle = WATER;
   context.fillRect(0, 0, width, height);
-  context.font = `${WATER_GLYPH_SIZE}px "IBM Plex Mono", monospace`;
+  context.font = `${WATER_GLYPH_SIZE}px "IBM Plex Mono", "Lilylog Mono", monospace`;
   context.textBaseline = 'middle';
   // Without canvas letterSpacing (older browsers), glyphs go one at a time.
   const byRow = typeof (context as { letterSpacing?: unknown }).letterSpacing === 'string';

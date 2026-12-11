@@ -33,6 +33,7 @@ const name = ok?.profile.login ?? login ?? asked;
 const origin = Astro.url.origin;
 const page = `${origin}/${name}`;
 const readme = `[![${name}’s pondtribution graph](${origin}/${name}.svg)](${page})`;
+const embed = `<script src="${origin}/embed.js" defer></script>\n<lily-log user="${name}"></lily-log>`;
 const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last year` : '';
 ---
 
@@ -52,7 +53,7 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
         <p><a href={`https://github.com/${name}`}>github.com/{name}</a></p>
       </header>
       <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} /></div>
-      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} page={page} caption={caption} /></div>
+      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} page={page} caption={caption} /></div>
     </main>
   </Base>
 )}

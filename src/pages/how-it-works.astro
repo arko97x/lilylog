@@ -56,6 +56,16 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
     <h2>How fresh it is</h2>
     <p>A pond is made again about once an hour; until the new one is ready, visitors see the last one. GitHub itself can take up to a day to count some contributions.</p>
 
+    <h2 id="embed">Putting a pond on your site</h2>
+    <p>Every pond page has an Embed tab with two lines to paste: a script, and a <code>&lt;lily-log&gt;</code> element with your username. The pond fills the width it’s given, takes your page’s font and text colour, and keeps its own water. The script is loaded once, however many ponds a page shows.</p>
+    <p>It’s a standard web component, so it works in plain HTML and anything that outputs it: Astro, Svelte, Hugo, Jekyll, Eleventy, or a self-hosted WordPress Custom HTML block. A few frameworks want to be told about it:</p>
+    <ul class="frameworks">
+      <li><strong>React and Next.js</strong> render <code>&lt;lily-log user="name"&gt;</code> as it is. In Next.js, load the script with <code>next/script</code>. With TypeScript, declare the element once: <code>declare module 'react' {'{'} namespace JSX {'{'} interface IntrinsicElements {'{'} 'lily-log': {'{'} user: string {'}'} {'}'} {'}'} {'}'}</code>.</li>
+      <li><strong>Vue</strong>: mark it as a custom element, with <code>isCustomElement: tag =&gt; tag === 'lily-log'</code> in the compiler options.</li>
+      <li><strong>Angular</strong>: add <code>CUSTOM_ELEMENTS_SCHEMA</code> to the component’s schemas.</li>
+    </ul>
+    <p>Places that don’t run scripts, like Notion, Medium and GitHub itself, can show the README image or the link instead.</p>
+
     <h2>What Lilylog keeps</h2>
     <p>No accounts and no database: only recent ponds, cached for up to a day. Lilylog asks GitHub for the same calendar anyone can see on your profile, and videos are recorded in your browser without being uploaded.</p>
   </Prose>
@@ -69,6 +79,10 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
   .scale__stage { display: flex; align-items: center; gap: 16px; }
   .scale__sample { flex: none; width: 56px; height: 56px; }
   .scale__water { fill: #4f879d; font: 400 40px var(--mono); }
+  .frameworks { display: grid; gap: 10px; max-width: 65ch; margin: 12px 0; padding-left: 1.1em; list-style: disc; color: var(--ink-2); }
+  .frameworks strong { font-weight: 500; color: var(--ink); }
+  .frameworks + p { margin-top: 12px; }
+  :is(.frameworks, p) code { padding: 1px 5px; border-radius: 4px; background: var(--raised); color: var(--ink); font: 400 .875em/1.5 var(--mono); overflow-wrap: anywhere; }
   .scale__range, .scale__unit { display: inline-block; white-space: nowrap; }
   @media (max-width: 520px) {
     .scale th { padding-right: 16px; }

@@ -12,9 +12,16 @@ document.querySelectorAll<HTMLElement>('[data-tabs]').forEach(list => {
       tab.tabIndex = chosen ? 0 : -1;
       document.getElementById(tab.getAttribute('aria-controls')!)?.classList.toggle('is-active', chosen);
     });
-    list.style.setProperty('--i', String(index));
+    place();
     if (focus) tabs[index]!.focus();
   };
+  // The pill sits under the chosen tab; tabs size to their labels when space is tight.
+  const place = () => {
+    const tab = tabs.find(tab => tab.getAttribute('aria-selected') === 'true') ?? tabs[0]!;
+    list.style.setProperty('--x', `${tab.offsetLeft}px`);
+    list.style.setProperty('--w', `${tab.offsetWidth}px`);
+  };
+  new ResizeObserver(place).observe(list);
   tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
   list.addEventListener('keydown', event => {
     const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
