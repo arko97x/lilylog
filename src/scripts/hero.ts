@@ -11,6 +11,8 @@ import { paintDots, prepare } from './paint.ts';
 import { drawWater, waterSurface, type Box, type Clearing, type Surface } from './water.ts';
 
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
+/** When the pond's lilies start to surface, after the words and the o's. */
+const POND_START = 480;
 const OFF_SCALE_SIZE = 1.16;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const weeks = describePond(sampleYear()).weeks;
@@ -143,7 +145,7 @@ function hero(section: HTMLElement) {
       const x = glyph.left + (o.actualBoundingBoxRight - o.actualBoundingBoxLeft) / 2;
       const y = baseline - (o.actualBoundingBoxAscent - o.actualBoundingBoxDescent) / 2;
       const size = ink * 1.12 / (2 * PAD_RADIUS[level]!);
-      return { el: null, x, y, r: PAD_RADIUS[level]! * size + PAD_CLEARANCE / 2, at: Infinity, delay: 120 + i * 140, bloom: 480 + i * 140, make: () => lilyElement(level, shape, size, x, y, .5, i * .2, x / width) };
+      return { el: null, x, y, r: PAD_RADIUS[level]! * size + PAD_CLEARANCE / 2, at: Infinity, delay: 320 + i * 120, bloom: 680 + i * 120, make: () => lilyElement(level, shape, size, x, y, .5, i * .2, x / width) };
     });
 
     // The pond: one lily per week of the made-up year, a grid wide enough to fill the screen.
@@ -164,7 +166,7 @@ function hero(section: HTMLElement) {
         pond.push({ el: null, x, y, r: PAD_RADIUS[level]! * size + PAD_CLEARANCE, at: Infinity, delay: 0, bloom: 0, make: () => lilyElement(level, { notch: p.notch, phase: p.phase, seed: index }, size, x, y, p.amp, p.lag, x / width) });
       }
     }
-    // The o's surface first, with the headline. Then the pond grows with a
+    // The o's surface first, as their lines of the headline settle. Then the pond grows with a
     // generated pond's rhythm (scripts/pond.ts), a pad every 16ms and the
     // flowers opening from 520ms, 12ms apart (never before their own pad), but
     // in a random order, different on each visit: this pond is no one's year.
@@ -173,8 +175,8 @@ function hero(section: HTMLElement) {
       [pond[i], pond[j]] = [pond[j]!, pond[i]!];
     }
     pond.forEach((lily, i) => {
-      lily.delay = 240 + i * 16;
-      lily.bloom = Math.max(240 + 520 + i * 12, lily.delay + 360);
+      lily.delay = POND_START + i * 16;
+      lily.bloom = Math.max(POND_START + 520 + i * 12, lily.delay + 360);
     });
     const plans = [...letterPlans, ...pond];
     lilies = plans;
@@ -251,7 +253,17 @@ function hero(section: HTMLElement) {
   // The o's are placed by the headline's real letters, so wait for its font,
   // and for the rest of the page's text, which sets the hero's height.
   const size = getComputedStyle(title).fontSize;
-  Promise.all([document.fonts.load(`${size} "Redaction 50"`), document.fonts.load('6px "IBM Plex Mono"'), document.fonts.load('16px "IBM Plex Sans"'), document.fonts.ready]).catch(() => {}).then(() => { layout(); sync(); });
+  Promise.all([document.fonts.load(`${size} "Redaction 50"`), document.fonts.load('6px "IBM Plex Mono"'), document.fonts.load('16px "IBM Plex Sans"'), document.fonts.ready]).catch(() => {}).then(() => {
+    layout();
+    // The words rise in one after another, the headline's lines, the lede, then
+    // the form; each o's lily surfaces as its line settles, then the pond grows.
+    // Only opacity and a small lift: the lilies are placed where the words end up.
+    if (!reduced.matches) section.querySelectorAll<HTMLElement>('.hero__rise').forEach((el, i) => {
+      el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: i * 90, easing: EASE, fill: 'backwards' });
+    });
+    section.classList.add('is-in');
+    sync();
+  });
 }
 
 document.querySelectorAll<HTMLElement>('[data-hero]').forEach(hero);

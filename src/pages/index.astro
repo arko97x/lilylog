@@ -14,10 +14,10 @@ import ProfileForm from '../components/ProfileForm.astro';
       <div class="hero__content">
         <h1 class="display hero__title">
           <span class="visually-hidden">Your GitHub year, in bloom.</span>
-          <span class="hero__words" aria-hidden="true"><span class="hero__line">Y<span class="hero__o">o<span class="hero__base"></span></span>ur GitHub year,</span> <span class="hero__line">in bl<span class="hero__o">o<span class="hero__base"></span></span><span class="hero__o">o<span class="hero__base"></span></span>m.</span></span>
+          <span class="hero__words" aria-hidden="true"><span class="hero__line hero__rise">Y<span class="hero__o">o<span class="hero__base"></span></span>ur GitHub year,</span> <span class="hero__line hero__rise">in bl<span class="hero__o">o<span class="hero__base"></span></span><span class="hero__o">o<span class="hero__base"></span></span>m.</span></span>
         </h1>
-        <p class="hero__lede">With every push, watch your pond bloom.</p>
-        <div class="hero__panel">
+        <p class="hero__lede hero__rise">With every push, watch your pond bloom.</p>
+        <div class="hero__panel hero__rise">
           <ProfileForm />
         </div>
       </div>
@@ -40,6 +40,9 @@ import ProfileForm from '../components/ProfileForm.astro';
   .hero__content { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; width: 100%; }
   .hero__title { font-size: clamp(3rem, 1.2rem + 5.6vw, 6.75rem); line-height: 1.04; }
   .hero__line { display: inline-block; }
+  /* Hidden until scripts/hero.ts brings them in, and shown after 3s regardless, in case it never runs. */
+  :global(.js) .hero:not(.is-in) .hero__rise { opacity: 0; animation: hero-show 0s 3s forwards; }
+  @keyframes hero-show { to { opacity: 1; } }
   /* With JavaScript the o's are lilies from the first paint (scripts/hero.ts); without it they stay letters. */
   :global(.js) .hero__o { color: transparent; }
   /* Marks the baseline, so each o's lily sits where its letter's ink would be. */
