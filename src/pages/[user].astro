@@ -3,6 +3,7 @@
 import Base from '../layouts/Base.astro';
 import Pond from '../components/Pond.astro';
 import ProfileForm from '../components/ProfileForm.astro';
+import Exports from '../components/Exports.astro';
 import { describePond } from '../core/index.ts';
 import { lookup } from '../lib/github.ts';
 import { usernameFrom } from '../lib/username.ts';
@@ -50,69 +51,41 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
         <h1 class="display" translate="no">{ok?.profile.name || name}</h1>
         <p><a href={`https://github.com/${name}`}>github.com/{name}</a></p>
       </header>
-      <div data-rise><Pond pond={pond} login={name} /></div>
-
-      <section class="take" aria-labelledby="take">
-        <h2 id="take" class="display" data-rise>Take it with you</h2>
-        <dl data-rise-children>
-          <div>
-            <dt>README image</dt>
-            <dd>
-              <p>An animated pond for your GitHub profile. Paste this into your README.</p>
-              <pre class="snippet" translate="no"><code id="readme">{readme}</code></pre>
-              <button class="button button--quiet" type="button" data-copy="readme">Copy</button>
-            </dd>
-          </div>
-          <div>
-            <dt>Picture</dt>
-            <dd>
-              <p>A still picture, 1,792 pixels wide.</p>
-              <a class="button button--quiet" href={`/${name}.png?download`} download={`${name}-pond.png`}>Download PNG</a>
-            </dd>
-          </div>
-          <div>
-            <dt>Video</dt>
-            <dd>
-              <p>One full sway, nine seconds long, so it loops. Recorded in your browser.</p>
-              <button class="button button--quiet" type="button" data-record data-caption={caption}>Record video</button>
-              <span class="record-status" data-record-status aria-live="polite"></span>
-            </dd>
-          </div>
-          <div>
-            <dt>Link</dt>
-            <dd>
-              <p>This page. Shared, it previews as your pond.</p>
-              <pre class="snippet" translate="no"><code id="link">{page}</code></pre>
-              <button class="button button--quiet" type="button" data-copy="link">Copy</button>
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} /></div>
+      <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} page={page} caption={caption} /></div>
     </main>
   </Base>
 )}
 
-<script>
-  import '../scripts/exports.ts';
-</script>
-
 <style>
-  /* One reading column, sized so the whole pond and its key fit a laptop screen. */
-  .pond-page > * { max-width: 60rem; }
-  .who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding-block: 24px; }
-  .who h1 { font-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem); overflow-wrap: anywhere; }
+  /* Phones and tablets: name, pond, then the exports, in one column. */
+  .pond-page { display: grid; gap: 24px; padding-block: 16px 8px; }
+  .pond-page > * { min-width: 0; }
+  .who { display: grid; gap: 4px; }
+  .who h1 { font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3rem); overflow-wrap: anywhere; }
   .who p { color: var(--ink-2); font-size: 1rem; }
-  .take { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px clamp(32px, 5vw, 80px); margin-top: 80px; padding-top: 48px; border-top: 1px solid var(--line); }
-  .take h2 { font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem); }
-  .take dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 16px; padding-block: 20px; border-bottom: 1px solid var(--line); }
-  .take dl > div:first-child { padding-top: 6px; }
-  .take dt { font-weight: 500; }
-  .take dd { margin: 0; display: grid; justify-items: start; gap: 12px; color: var(--ink-2); }
-  .snippet { width: 100%; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--raised); color: var(--ink); font: 400 .875rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .record-status { color: var(--ink-3); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+  .pond-page__exports { max-width: 36rem; }
+
+  /* Desktop: the pond on the left and everything else beside it, all in one screen.
+     The pond's width follows the screen's height: (height left for the water) × 1.5,
+     its 9 × 6 grid, plus the water's 16px edges. */
+  @media (min-width: 1000px) {
+    .pond-page {
+      grid-template-columns: minmax(0, calc((100dvh - 216px) * 1.5 + 32px)) minmax(20rem, 23rem);
+      grid-template-rows: auto auto;
+      align-content: start;
+      justify-content: space-between;
+      column-gap: clamp(32px, 4vw, 64px);
+      row-gap: 32px;
+      padding-block: 8px 0;
+    }
+    .pond-page__pond { grid-column: 1; grid-row: 1 / 3; }
+    .who { grid-column: 2; grid-row: 1; align-self: start; }
+    .pond-page__exports { grid-column: 2; grid-row: 2; align-self: end; max-width: none; }
+    .who h1 { font-size: clamp(2.25rem, 1rem + 1.6vw, 2.75rem); }
+  }
+
   .problem { display: grid; gap: 16px; justify-items: start; padding-block: 64px; min-height: 50vh; align-content: center; }
   .problem h1 { font-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.25rem); }
   .problem > p { color: var(--ink-2); font-size: 1.25rem; margin-bottom: 24px; }
-  @media (max-width: 880px) { .take { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 520px) { .take dl > div { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 </style>

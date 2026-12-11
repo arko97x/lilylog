@@ -1,0 +1,98 @@
+---
+// Everything a visitor can take from a pond, one tab per way of using it.
+// Without JavaScript the tabs are hidden and every panel is shown in turn.
+interface Props { name: string; readme: string; page: string; caption: string }
+const { name, readme, page, caption } = Astro.props;
+const tabs = [
+  { id: 'readme', label: 'README', heading: 'README image' },
+  { id: 'picture', label: 'Picture', heading: 'Picture' },
+  { id: 'video', label: 'Video', heading: 'Video' },
+  { id: 'link', label: 'Link', heading: 'Link' },
+];
+---
+
+<section class="exports" aria-labelledby="exports-title" data-exports>
+  <h2 id="exports-title" class="exports__title display">Take it with you</h2>
+  <div class="exports__tabs" role="tablist" aria-labelledby="exports-title" style={`--n:${tabs.length};--i:0`} data-tabs>
+    <span class="exports__indicator" aria-hidden="true"></span>
+    {tabs.map((tab, i) => (
+      <button class="exports__tab" type="button" role="tab" id={`tab-${tab.id}`} aria-controls={`panel-${tab.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{tab.label}</button>
+    ))}
+  </div>
+
+  <div class="exports__panels">
+    <div class="exports__panel is-active" role="tabpanel" id="panel-readme" aria-labelledby="tab-readme">
+      <h3 class="exports__label">{tabs[0]!.heading}</h3>
+      <p>An animated pond for your GitHub profile. Paste this into your README.</p>
+      <pre class="exports__snippet" translate="no"><code id="readme">{readme}</code></pre>
+      <div class="exports__actions">
+        <button class="button" type="button" data-copy="readme">Copy Markdown</button>
+      </div>
+    </div>
+
+    <div class="exports__panel" role="tabpanel" id="panel-picture" aria-labelledby="tab-picture">
+      <h3 class="exports__label">{tabs[1]!.heading}</h3>
+      <p>A still picture of the pond and its key, 1,792 pixels wide.</p>
+      <div class="exports__actions">
+        <a class="button" href={`/${name}.png?download`} download={`${name}-pond.png`}>Download PNG</a>
+      </div>
+    </div>
+
+    <div class="exports__panel" role="tabpanel" id="panel-video" aria-labelledby="tab-video">
+      <h3 class="exports__label">{tabs[2]!.heading}</h3>
+      <p>One full sway, nine seconds long, so it loops. Recorded in your browser; nothing is uploaded.</p>
+      <div class="exports__progress" hidden data-record-progress><span></span></div>
+      <p class="exports__status" data-record-status aria-live="polite"></p>
+      <div class="exports__actions" data-record-actions>
+        <button class="button" type="button" data-record data-caption={caption}>Record video</button>
+      </div>
+    </div>
+
+    <div class="exports__panel" role="tabpanel" id="panel-link" aria-labelledby="tab-link">
+      <h3 class="exports__label">{tabs[3]!.heading}</h3>
+      <p>This page. Shared, it previews as your pond.</p>
+      <pre class="exports__snippet" translate="no"><code id="link">{page}</code></pre>
+      <div class="exports__actions">
+        <button class="button" type="button" data-copy="link">Copy link</button>
+        <button class="button button--quiet" type="button" hidden data-share={page}>Share…</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/exports.ts';
+</script>
+
+<style>
+  .exports { padding: 20px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .04), 0 8px 24px -12px rgb(23 32 28 / .08); }
+  .exports__title { font-size: 1.625rem; margin-bottom: 16px; }
+
+  /* A segmented control: equal tabs, with a raised pill that slides to the chosen one. */
+  .exports__tabs { position: relative; display: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: 10px; background: var(--raised); }
+  :global(.js) .exports__tabs { display: grid; }
+  .exports__indicator { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 7px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .08); translate: calc(var(--i) * 100%) 0; transition: translate 260ms var(--ease); }
+  .exports__tab { position: relative; z-index: 1; height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font-size: .9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--quick) var(--ease); -webkit-tap-highlight-color: transparent; }
+  .exports__tab:hover, .exports__tab[aria-selected='true'] { color: var(--ink); }
+  .exports__tab:focus-visible { outline-offset: -2px; border-radius: 7px; }
+
+  /* All panels share one cell, so the card keeps the tallest one's height and never jumps. */
+  .exports__panels { display: grid; gap: 24px; }
+  :global(.js) .exports__panels { gap: 0; margin-top: 20px; }
+  :global(.js) .exports__panel { grid-area: 1 / 1; }
+  :global(.js) .exports__panel:not(.is-active) { visibility: hidden; }
+  .exports__panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--ink-2); font-size: 1rem; line-height: 1.55; }
+  .exports__label { color: var(--ink); font-size: 1rem; font-weight: 500; }
+  :global(.js) .exports__label { display: none; }
+  .exports__snippet { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--raised); color: var(--ink); font: 400 .8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .exports__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 2px; }
+  .exports__actions :global(.button) { height: 40px; padding: 0 16px; font-size: 1rem; }
+  .exports__actions [hidden] { display: none; }
+  /* Copying and recording need scripts: without them, the snippets stay selectable and the video isn't offered. */
+  :global(html:not(.js)) [data-copy], :global(html:not(.js)) #panel-video { display: none; }
+  .exports__status { color: var(--ink-3); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+  .exports__status:empty { display: none; }
+  .exports__progress { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+  .exports__progress span { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; scale: var(--done, 0) 1; }
+  .exports__progress[hidden] { display: none; }
+</style>
