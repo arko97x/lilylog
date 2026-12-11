@@ -53,8 +53,8 @@ const analytics = import.meta.env.PROD && UMAMI_WEBSITE_ID ? UMAMI_WEBSITE_ID : 
     {analytics && (
       <script is:inline define:vars={{ websiteId: analytics }}>
         // Only on the live domain, never for a browser that asks not to be tracked, and
-        // never once turned off on this device: from the switch on How it works, or by
-        // visiting any page with ?analytics=off (?analytics=on turns it back on).
+        // never on a device that has visited any page with ?analytics=off (?analytics=on
+        // turns it back on). Nothing about this is ever shown on the page.
         (() => {
           const host = 'lilylog.arccc.co';
           const params = new URLSearchParams(location.search);

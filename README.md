@@ -55,7 +55,7 @@ One dependency-free TypeScript core (`src/core`) turns a contribution calendar i
 
 A week's place in the pond comes from its position and a fixed seed, never from its count, so a pond looks the same on every visit; only the growth changes as the year moves on.
 
-The data is each profile's own contribution calendar, the one anyone can see, used only when its days add up to the total it states. GitHub's GraphQL API checks that the name belongs to a person rather than an organisation, supplies the display name, and is the fallback. There are no accounts and no database: Netlify's CDN caches each pond for about an hour and serves the last one while a new one is made. Visits and button clicks are counted with a self-hosted, cookieless [Umami](https://umami.is), and only on the live site. Browsers that ask not to be tracked aren't counted, and [How it works](https://lilylog.arccc.co/how-it-works) has a switch to turn it off.
+The data is each profile's own contribution calendar, the one anyone can see, used only when its days add up to the total it states. GitHub's GraphQL API checks that the name belongs to a person rather than an organisation, supplies the display name, and is the fallback. There are no accounts and no database: Netlify's CDN caches each pond for about an hour and serves the last one while a new one is made. Visits and button clicks are counted with a self-hosted, cookieless [Umami](https://umami.is), and only on the live site. Browsers that ask not to be tracked aren't counted.
 
 | Folder | What's in it |
 | --- | --- |
