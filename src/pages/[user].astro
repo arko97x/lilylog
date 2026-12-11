@@ -1,0 +1,118 @@
+---
+// One person's pond, with everything they can take away.
+import Base from '../layouts/Base.astro';
+import Pond from '../components/Pond.astro';
+import ProfileForm from '../components/ProfileForm.astro';
+import { describePond } from '../core/index.ts';
+import { lookup } from '../lib/github.ts';
+import { usernameFrom } from '../lib/username.ts';
+import { setCache } from '../lib/cache.ts';
+
+export const prerender = false;
+const asked = Astro.params.user ?? '';
+const login = usernameFrom(asked);
+const result = login ? await lookup(login) : null;
+
+let problem: { title: string; line: string } | null = null;
+if (!login) problem = { title: 'No pond here', line: 'That isn’t a GitHub username.' };
+else if (result && !result.ok && result.reason === 'not-found') problem = { title: 'No pond here', line: `GitHub has no profile called ${asked}.` };
+else if (result && !result.ok && result.reason === 'organisation') problem = { title: 'That’s an organisation', line: `${login} is an organisation, and only people have contribution years. Try one of its members.` };
+else if (result && !result.ok) problem = { title: 'GitHub isn’t answering', line: 'Try again in a minute.' };
+
+if (problem) {
+  Astro.response.status = result && !result.ok && (result.reason === 'rate-limited' || result.reason === 'unavailable') ? 503 : 404;
+  setCache(Astro.response.headers, Astro.response.status === 404 ? 'missing' : 'never');
+} else {
+  setCache(Astro.response.headers, 'pond');
+}
+
+const ok = result?.ok ? result : null;
+const pond = ok ? describePond(ok.days) : null;
+const name = ok?.profile.login ?? login ?? asked;
+const origin = Astro.url.origin;
+const page = `${origin}/${name}`;
+const readme = `[![${name}’s pondtribution graph](${origin}/${name}.svg)](${page})`;
+const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last year` : '';
+---
+
+{problem || !pond ? (
+  <Base title={problem?.title ?? 'No pond here'} description="Grow a GitHub profile’s last year into a lily pond.">
+    <main id="main" class="wrap problem">
+      <h1 class="display">{problem?.title}</h1>
+      <p>{problem?.line}</p>
+      <ProfileForm value={login ?? ''} id="again" />
+    </main>
+  </Base>
+) : (
+  <Base title={`${name}’s pond`} description={pond.summary} image={`/${name}.png`} imageAlt={pond.summary}>
+    <main id="main" class="wrap pond-page">
+      <header class="who">
+        <h1 class="display" translate="no">{ok?.profile.name || name}</h1>
+        <p><a href={`https://github.com/${name}`}>github.com/{name}</a></p>
+      </header>
+      <Pond pond={pond} login={name} />
+
+      <section class="take" aria-labelledby="take">
+        <h2 id="take" class="display">Take it with you</h2>
+        <dl>
+          <div>
+            <dt>README image</dt>
+            <dd>
+              <p>An animated pond for your GitHub profile. Paste this into your README.</p>
+              <pre class="snippet" translate="no"><code id="readme">{readme}</code></pre>
+              <button class="button button--quiet" type="button" data-copy="readme">Copy</button>
+            </dd>
+          </div>
+          <div>
+            <dt>Picture</dt>
+            <dd>
+              <p>A still picture, 1,792 pixels wide.</p>
+              <a class="button button--quiet" href={`/${name}.png?download`} download={`${name}-pond.png`}>Download PNG</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Video</dt>
+            <dd>
+              <p>One full sway, nine seconds long, so it loops. Recorded in your browser.</p>
+              <button class="button button--quiet" type="button" data-record data-caption={caption}>Record video</button>
+              <span class="record-status" data-record-status aria-live="polite"></span>
+            </dd>
+          </div>
+          <div>
+            <dt>Link</dt>
+            <dd>
+              <p>This page. Shared, it previews as your pond.</p>
+              <pre class="snippet" translate="no"><code id="link">{page}</code></pre>
+              <button class="button button--quiet" type="button" data-copy="link">Copy</button>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+  </Base>
+)}
+
+<script>
+  import '../scripts/exports.ts';
+</script>
+
+<style>
+  /* One reading column, sized so the whole pond and its key fit a laptop screen. */
+  .pond-page > * { max-width: 60rem; }
+  .who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding-block: 24px; }
+  .who h1 { font-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem); overflow-wrap: anywhere; }
+  .who p { color: var(--ink-2); font-size: 1rem; }
+  .take { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px clamp(32px, 5vw, 80px); margin-top: 80px; padding-top: 48px; border-top: 1px solid var(--line); }
+  .take h2 { font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem); }
+  .take dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 16px; padding-block: 20px; border-bottom: 1px solid var(--line); }
+  .take dl > div:first-child { padding-top: 6px; }
+  .take dt { font-weight: 500; }
+  .take dd { margin: 0; display: grid; justify-items: start; gap: 12px; color: var(--ink-2); }
+  .snippet { width: 100%; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--raised); color: var(--ink); font: 400 .875rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .record-status { color: var(--ink-3); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+  .problem { display: grid; gap: 16px; justify-items: start; padding-block: 64px; min-height: 50vh; align-content: center; }
+  .problem h1 { font-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.25rem); }
+  .problem > p { color: var(--ink-2); font-size: 1.25rem; margin-bottom: 24px; }
+  @media (max-width: 880px) { .take { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .take dl > div { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+</style>

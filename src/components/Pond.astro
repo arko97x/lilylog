@@ -1,0 +1,103 @@
+---
+// One pond, drawn by scripts/pond.ts from the core: ASCII water, one dot lily per
+// week, oldest first, reading left to right. The scale is printed underneath, so
+// every lily can be read back as its amount.
+import { rangeFor, type Level, type Pond } from '../core/index.ts';
+import { OFF_SCALE_SIZE } from '../render/svg.ts';
+import Bubble from './Bubble.astro';
+
+interface Props { pond: Pond; login: string; label?: string }
+const { pond, login, label } = Astro.props;
+const STAGES = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'];
+const key = ([0, 1, 2, 3, 4] as Level[]).map(level => ({ level, stage: STAGES[level]!, range: rangeFor(pond.scale, level) }));
+// What the video recorder needs to redraw the pond on its own canvas.
+const recording = JSON.stringify({ login, key: key.slice(1).map(({ range }) => range), weeks: pond.weeks.map(({ level, offScale, placement }) => ({ level, offScale, placement })) });
+---
+
+<figure class="pond" data-pond>
+  <div class="pond__water" role="img" aria-label={pond.summary}>
+    <canvas class="pond__canvas" aria-hidden="true"></canvas>
+    <ol class="pond__lilies" aria-hidden="true">
+      {pond.weeks.map((week, i) => {
+        const p = week.placement;
+        const style = `--jx:${(p.dx * 100).toFixed(1)}%;--jy:${(p.dy * 100).toFixed(1)}%;--size:${(p.scale * (week.offScale ? OFF_SCALE_SIZE : 1)).toFixed(2)};--amp:${p.amp.toFixed(2)};--lag:${p.lag.toFixed(2)}s`;
+        return (
+          <li class="pond__cell" data-level={week.level} data-label={week.label} style={style}>
+            {week.level > 0 && (
+              <div class="pond__lily" data-notch={p.notch.toFixed(3)} data-phase={p.phase.toFixed(3)} data-seed={i}>
+                <canvas class="pond__pad"></canvas>
+                {week.level > 1 && <canvas class="pond__bloom"></canvas>}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+    <Bubble class="pond__tip" />
+  </div>
+  <figcaption class="pond__caption">
+    <p class="pond__says">
+      <span>{label ?? <><span class="pond__count">{pond.countLabel}</span> in the last year</>}</span>
+      <button class="pond__pause" type="button" aria-pressed="false" data-pause>Pause</button>
+    </p>
+    <ul class="pond__key" aria-label="Contributions a week, by stage">
+      {key.map(({ level, stage, range }) => (
+        <li class:list={{ 'is-empty': range === null }}>
+          {level === 0
+            ? <span class="pond__key-water" aria-hidden="true">~</span>
+            : <canvas class="pond__key-lily" data-level={level} aria-hidden="true"></canvas>}
+          <span class="visually-hidden">{stage}: </span>
+          <span class="mono">{range ?? '–'}</span>
+        </li>
+      ))}
+      <li class="pond__key-unit">a week</li>
+    </ul>
+  </figcaption>
+  <script type="application/json" data-pond-data set:html={recording} />
+</figure>
+
+<script>
+  import '../scripts/pond.ts';
+</script>
+
+<style>
+  .pond { position: relative; }
+  .pond__water { position: relative; overflow: hidden; container-type: inline-size; padding: clamp(6px, 2.5%, 16px); border-radius: 4px; background: var(--water); -webkit-tap-highlight-color: transparent; user-select: none; }
+  .pond__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pond__lilies { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  @container (max-width: 26rem) { .pond__lilies { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+  .pond__cell { position: relative; aspect-ratio: 1; translate: var(--jx) var(--jy); scale: var(--size); }
+  .pond__lily { position: absolute; inset: 0; animation: pond-sway 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 9s) infinite; }
+  .pond__lily canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pond__bloom { animation: pond-sway-bloom 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 8.65s) infinite; }
+  /* The core's sway (motion.ts): a gust arrives, eases off, then a weaker counter-swell. */
+  @keyframes pond-sway {
+    0%, 100% { translate: 0 0; rotate: 0deg; }
+    22% { translate: calc(var(--amp) * 3px) calc(var(--amp) * -.8px); rotate: calc(var(--amp) * 2.4deg); }
+    48% { translate: calc(var(--amp) * 1.2px) calc(var(--amp) * 1.4px); rotate: calc(var(--amp) * .4deg); }
+    74% { translate: calc(var(--amp) * -1.8px) calc(var(--amp) * .5px); rotate: calc(var(--amp) * -1.8deg); }
+  }
+  @keyframes pond-sway-bloom {
+    0%, 100% { translate: 0 0; }
+    22% { translate: calc(var(--amp) * 2.6px) calc(var(--amp) * -1px); }
+    48% { translate: calc(var(--amp) * .6px) calc(var(--amp) * 1.6px); }
+    74% { translate: calc(var(--amp) * -2px) calc(var(--amp) * .4px); }
+  }
+  .pond__water.is-still .pond__lily, .pond__water.is-still .pond__bloom { animation-play-state: paused; }
+  .pond__water :global(.pond__tip) { z-index: 3; top: 0; left: 0; translate: var(--tip-x, 0) var(--tip-y, 0); }
+
+  .pond__caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: 1rem; }
+  .pond__says { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .pond__pause { padding: 0; border: 0; background: none; color: var(--ink-3); font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .2em; cursor: pointer; transition: color var(--quick) var(--ease); }
+  .pond__pause:hover { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .pond__pause { display: none; } }
+  .pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-2); }
+  .pond__key li { display: inline-flex; align-items: center; gap: 6px; }
+  .pond__key li.is-empty { color: var(--ink-3); }
+  .pond__key-lily { width: 22px; height: 22px; }
+  .pond__key-water { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--water); color: #4f879d; font: 400 .75rem/1 var(--mono); }
+  .pond__key-unit { color: var(--ink-3); font-size: .9375rem; }
+
+  @media (prefers-reduced-motion: reduce) { .pond__lily, .pond__bloom { animation: none; } }
+</style>

@@ -1,0 +1,76 @@
+---
+// Every page: one header (the blooming mark and two links), the page, one footer.
+import '../styles/site.css';
+import Logo from '../components/Logo.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  imageAlt?: string;
+}
+const { title, description, image, imageAlt } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.url.origin).href;
+const fullTitle = title === 'Lilylog' ? 'Lilylog · Your GitHub year, in bloom' : `${title} · Lilylog`;
+const here = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#fbfcfa" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/redaction-50.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lilylog" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={new URL(image, Astro.url.origin).href} />}
+    {image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header wrap">
+      <Logo />
+      <nav aria-label="Site">
+        <a href="/how-it-works" aria-current={here === '/how-it-works' ? 'page' : undefined}>How it works</a>
+        <a href="/about" aria-current={here === '/about' ? 'page' : undefined}>About</a>
+      </nav>
+    </header>
+    <slot />
+    <footer class="wrap">
+      <div class="site-footer">
+        <p>Free, open source, and not affiliated with GitHub.</p>
+        <ul>
+          <li><a href="https://www.arccc.co">Made by Arko</a></li>
+          <li><a href="https://buymeacoffee.com/arccc_co">Buy me a coffee</a></li>
+          <li><a href="https://github.com/arko97x/lilylog">Source</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; left: 12px; top: -64px; z-index: 10; padding: 8px 14px; border-radius: 8px; background: var(--ink); color: #fbfcfa; text-decoration: none; transition: top var(--quick) var(--ease); }
+  .skip:focus { top: 12px; }
+  .site-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; }
+  .site-header nav { display: flex; gap: 24px; font-size: 1rem; }
+  .site-header nav a { text-decoration: none; color: var(--ink-2); white-space: nowrap; }
+  .site-header nav a:hover, .site-header nav a[aria-current] { color: var(--ink); }
+  .site-header nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--line-strong); }
+
+  .site-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; padding-block: 32px 40px; margin-top: 96px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 1rem; }
+  .site-footer ul { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .site-footer a { color: var(--ink-2); }
+  @media (max-width: 560px) { .site-header nav { gap: 16px; } .site-footer { flex-direction: column; } }
+</style>

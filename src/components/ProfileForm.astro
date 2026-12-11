@@ -1,0 +1,64 @@
+---
+// Any public profile: a username, @name, or a pasted github.com link.
+interface Props { value?: string; error?: string; id?: string }
+const { value = '', error, id = 'profile' } = Astro.props;
+const hint = 'Any public GitHub profile';
+---
+<form class="lookup" action="/go" method="get" novalidate data-lookup>
+  <label for={id}>Generate your pondtribution graph</label>
+  <div class="lookup__row">
+    <div class="lookup__field">
+      <span class="lookup__prefix" aria-hidden="true">github.com/</span>
+      <input id={id} name="u" type="text" value={value} placeholder="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby={`${id}-hint`} aria-invalid={error ? 'true' : undefined} />
+    </div>
+    <button class="button" type="submit">Grow</button>
+  </div>
+  <p id={`${id}-hint`} class="lookup__hint" data-hint={hint} aria-live="polite">{error ?? hint}</p>
+</form>
+
+<script>
+  import { usernameFrom } from '../lib/username.ts';
+  document.querySelectorAll<HTMLFormElement>('[data-lookup]').forEach(form => {
+    const input = form.querySelector('input')!;
+    const hint = form.querySelector<HTMLElement>('.lookup__hint')!;
+    const button = form.querySelector('button')!;
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      hint.textContent = hint.dataset.hint ?? '';
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = usernameFrom(input.value);
+      if (!name) {
+        input.setAttribute('aria-invalid', 'true');
+        hint.textContent = input.value.trim() ? 'That isn’t a GitHub username' : 'Type a GitHub username';
+        input.focus();
+        return;
+      }
+      button.textContent = 'Growing…';
+      button.disabled = true;
+      location.assign(`/${name}`);
+    });
+    // Coming back through the history cache, the button is usable again.
+    addEventListener('pageshow', () => { button.textContent = 'Grow'; button.disabled = false; });
+  });
+</script>
+
+<style>
+  .lookup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 520px; }
+  .lookup label { font-weight: 500; font-size: 1rem; }
+  .lookup__row { display: flex; gap: 8px; }
+  .lookup__field {
+    flex: 1; min-width: 0; display: flex; align-items: center; height: 48px; padding-left: 14px; border-radius: 8px;
+    background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition: box-shadow var(--quick) var(--ease);
+  }
+  .lookup__field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+  .lookup__field:has([aria-invalid]) { box-shadow: inset 0 0 0 2px #b4393a; }
+  .lookup__prefix { color: var(--ink-3); font: 400 1rem var(--mono); white-space: nowrap; }
+  .lookup input { flex: 1; min-width: 0; height: 100%; padding: 0 14px 0 1px; border: 0; background: none; font: 400 1rem var(--mono); outline: none; }
+  .lookup input::placeholder { color: #8a958f; }
+  .lookup__hint { color: var(--ink-3); font-size: .9375rem; min-height: 1.5em; }
+  .lookup:has([aria-invalid]) .lookup__hint { color: #9b2f30; }
+  @media (max-width: 420px) { .lookup__prefix { display: none; } .lookup__field { padding-left: 0; } .lookup input { padding-left: 14px; } }
+</style>

@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Not found" description="This page doesn’t exist.">
+  <main id="main" class="wrap lost">
+    <h1 class="display">Nothing grows here</h1>
+    <p><a href="/">Back to Lilylog</a></p>
+  </main>
+</Base>
+<style>
+  .lost { display: grid; gap: 20px; align-content: center; min-height: 50vh; }
+  .lost h1 { font-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.25rem); }
+</style>

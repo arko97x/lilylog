@@ -1,0 +1,34 @@
+---
+// A small speech bubble that rises from its anchor, then slides its text up.
+// A parent places the bubble's pointer with top/left or `translate` and opens it
+// with data-open. data-side="below" puts it under the anchor; data-glide eases
+// moves between anchors; --bubble-arrow shifts the pointer sideways.
+interface Props { class?: string }
+const { class: className } = Astro.props;
+---
+<span class:list={['bubble', className]} data-side="above" aria-hidden="true"><span class="bubble__window"><span class="bubble__text"></span></span></span>
+
+<style>
+  .bubble {
+    position: absolute; display: grid; place-items: center;
+    min-width: 72px; min-height: 34px; padding: 8px 12px;
+    border: 1px solid #cbc9be; border-radius: 8px; background: #fbfaf3; color: #292d27;
+    box-shadow: 0 3px 8px #292d2714; font: 500 .8125rem/1.2 var(--sans); text-align: center; white-space: nowrap;
+    font-variant-numeric: tabular-nums; pointer-events: none;
+    opacity: var(--bubble-open, 0);
+    transform: translate3d(-50%, calc(-100% + (1 - var(--bubble-open, 0)) * 11px), 0) scale(calc(.96 + var(--bubble-open, 0) * .04));
+    transform-origin: 50% 100%;
+    transition: transform 380ms var(--ease), opacity 220ms ease;
+  }
+  .bubble[data-open] { --bubble-open: 1; }
+  .bubble[data-glide] { transition: transform 380ms var(--ease), opacity 220ms ease, translate 260ms var(--ease); }
+  .bubble[data-side='below'] { transform: translate3d(-50%, calc((var(--bubble-open, 0) - 1) * 11px), 0) scale(calc(.96 + var(--bubble-open, 0) * .04)); transform-origin: 50% 0; }
+  .bubble::after {
+    content: ''; position: absolute; left: calc(50% + var(--bubble-arrow, 0px)); bottom: -4px; width: 7px; height: 7px;
+    border-right: 1px solid #cbc9be; border-bottom: 1px solid #cbc9be; background: #fbfaf3; transform: translateX(-50%) rotate(45deg);
+  }
+  .bubble[data-side='below']::after { top: -4px; bottom: auto; transform: translateX(-50%) rotate(225deg); }
+  .bubble__window { position: relative; z-index: 1; overflow: hidden; }
+  .bubble__text { display: block; transform: translate3d(0, calc((1 - var(--bubble-open, 0)) * 110%), 0); transition: transform 320ms var(--ease) 90ms; }
+  @media (prefers-reduced-motion: reduce) { .bubble, .bubble[data-glide], .bubble__text { transition: none; } }
+</style>

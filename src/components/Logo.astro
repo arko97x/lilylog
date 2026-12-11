@@ -1,0 +1,26 @@
+---
+// The wordmark and its lily. scripts/logo.ts grows the lily once; until then,
+// and without JavaScript, the mark is the still bloom.
+---
+<a class="brand" href="/" aria-label="Lilylog, home">
+  <span class="brand__mark" aria-hidden="true">
+    <img src="/favicon.png" alt="" width="36" height="36" />
+    <canvas></canvas>
+    <canvas></canvas>
+  </span>
+  <span class="brand__name" translate="no">Lilylog</span>
+</a>
+
+<script>
+  import '../scripts/logo.ts';
+</script>
+
+<style>
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .brand__mark { position: relative; width: 36px; height: 36px; }
+  .brand__mark img, .brand__mark canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .brand__mark canvas { visibility: hidden; }
+  .brand__mark.is-drawn img { visibility: hidden; }
+  .brand__mark.is-drawn canvas { visibility: visible; }
+  .brand__name { font-family: var(--display); font-size: 1.5rem; line-height: 1; }
+</style>

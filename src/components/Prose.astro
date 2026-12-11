@@ -1,0 +1,20 @@
+---
+// A reading column for the explanatory pages.
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<main id="main" class="prose wrap">
+  <h1 class="display">{title}</h1>
+  <slot />
+</main>
+
+<style>
+  .prose { max-width: calc(44rem + 2 * var(--gutter)); padding-top: 48px; }
+  .prose h1 { font-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.25rem); margin-bottom: 40px; }
+  .prose :global(h2) { font-family: var(--display); font-weight: 400; font-size: 1.75rem; line-height: 1.15; margin: 56px 0 12px; }
+  .prose :global(p) { color: var(--ink-2); max-width: 65ch; }
+  .prose :global(p + p) { margin-top: 12px; }
+  .prose :global(a) { color: var(--ink); }
+  .prose :global(ul.credits) { display: grid; gap: 10px; color: var(--ink-2); }
+  .prose :global(ul.credits b) { font-weight: 500; color: var(--ink); }
+</style>

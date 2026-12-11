@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import Prose from '../components/Prose.astro';
+import { bandsFor, rangeFor, type Level } from '../core/index.ts';
+
+// The worked example comes from the core, so it can't drift from the rule.
+const example = { reference: 40, capped: false, bands: bandsFor(40) };
+const stages = ['Pad', 'Bud', 'Opening flower', 'Full bloom'];
+---
+
+<Base title="How it works" description="How Lilylog grows a GitHub year into a pond, and what it can and can’t show.">
+  <Prose title="How a year becomes a pond">
+    <h2>One lily for each week</h2>
+    <p>The pond reads like a page: the oldest week at the top left, this week at the bottom right. It covers 52 whole weeks, Sunday to Saturday, plus this week so far. A week with no contributions is open water.</p>
+
+    <h2>How far a lily grows</h2>
+    <p>A lily grows with its week’s share of your busiest week, in four equal steps. Every pond prints its scale underneath, so any lily can be read back as a number. If your busiest week had 40 contributions:</p>
+    <table class="scale">
+      <tbody>
+        {stages.map((stage, i) => <tr><th scope="row">{stage}</th><td class="mono">{rangeFor(example, (i + 1) as Level)} a week</td></tr>)}
+      </tbody>
+    </table>
+    <p>The scale is yours alone, so a pond compares your weeks with each other, not with anyone else’s. The total under the pond is the number to compare.</p>
+
+    <h2>One huge week</h2>
+    <p>A single week far above the rest, like importing an old project, would shrink everything else to pads. When a year has at least eight active weeks, the scale stops at a standard outlier threshold: Tukey’s fence, on the logarithm of weekly counts. Weeks past it bloom, are drawn a little larger than their cell, and the key’s last step reads “or more”.</p>
+
+    <h2>What counts</h2>
+    <p>Lilylog shows exactly what GitHub counts on your profile, and nothing else: commits to a repository’s default branch, the issues, pull requests and discussions you open, your pull request reviews and discussion answers, and the repositories you create or fork. Commits count only from an email linked to your account, and work inside forks doesn’t count. GitHub lists <a href="https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference">every rule</a>.</p>
+    <p>Private work shows only if you’ve chosen to show private contributions on your profile, and then only as numbers. Each contribution stays on the day GitHub dates it.</p>
+
+    <h2>How fresh it is</h2>
+    <p>A pond is made again about once an hour; until the new one is ready, visitors see the last one. GitHub itself can take up to a day to count some contributions.</p>
+
+    <h2>What Lilylog keeps</h2>
+    <p>No accounts and no database: only recent ponds, cached for up to a day. Lilylog asks GitHub for the same calendar anyone can see on your profile, and videos are recorded in your browser without being uploaded.</p>
+  </Prose>
+</Base>
+
+<style>
+  .scale { margin: 20px 0 16px; border-collapse: collapse; min-width: min(100%, 22rem); }
+  .scale th, .scale td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .scale th { font-weight: 500; padding-right: 32px; }
+  .scale td { color: var(--ink-2); }
+</style>
