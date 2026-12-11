@@ -155,21 +155,32 @@ export function bandsFor(reference: number): Scale['bands'] {
 }
 
 const STAGES = ['Pad', 'Bud', 'Opening flower', 'Full bloom'];
-const weekly = (n: number) => `${n} contribution${n === 1 ? '' : 's'} a week`;
+
+/**
+ * The weekly contributions a level stands for, as printed under a pond: "0" for
+ * open water, then each stage's range, like "1–26". A capped scale's bloom has
+ * no top ("79 or more"), so the key never hides a week beyond it. Null where no
+ * whole number falls in a stage, or with no scale yet.
+ */
+export function rangeFor(scale: Scale | null, level: Level): string | null {
+  if (level === 0) return '0';
+  const band = scale?.bands[level - 1];
+  if (!scale || !band) return null;
+  if (level === 4 && scale.capped) return `${band.from} or more`;
+  return band.from === band.to ? `${band.from}` : `${band.from}–${band.to}`;
+}
 
 /**
  * The key for a scale, one line per level from open water to full bloom, each
- * stage with the weekly contributions it stands for. A capped scale's bloom has
- * no top, so the key never hides a week beyond it. With no scale yet, each stage
- * gives its share instead.
+ * stage with the weekly contributions it stands for (`rangeFor`). With no scale
+ * yet, each stage gives its share instead.
  */
 export function keyFor(scale: Scale | null): string[] {
   return ['Open water · no contributions', ...STAGES.map((stage, i) => {
     if (!scale) return `${stage} · ${['up to a quarter', 'up to half', 'up to three quarters', 'more than three quarters'][i]} of the busiest week`;
-    const band = scale.bands[i];
-    if (!band) return `${stage} · none at this scale`;
-    if (i === 3 && scale.capped) return `${stage} · ${band.from} or more contributions a week`;
-    return `${stage} · ${band.from === band.to ? weekly(band.from) : `${band.from}–${band.to} contributions a week`}`;
+    const range = rangeFor(scale, (i + 1) as Level);
+    if (!range) return `${stage} · none at this scale`;
+    return `${stage} · ${range === '1' ? '1 contribution' : `${range} contributions`} a week`;
   })];
 }
 

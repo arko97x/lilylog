@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { COLUMNS, bandsFor, countLabel, describePond, keyFor, levelFor, positionOf, rowsFor, scaleFor, wholeWeeks, type ContributionDay } from './pond.ts';
+import { COLUMNS, bandsFor, countLabel, describePond, keyFor, levelFor, rangeFor, positionOf, rowsFor, scaleFor, wholeWeeks, type ContributionDay } from './pond.ts';
 import { seeded } from './random.ts';
 
 const DAY = 864e5;
@@ -281,6 +281,13 @@ describe('key', () => {
       }
     }
     assert.ok(capped >= 5, `only ${capped} capped years`);
+  });
+
+  test('prints each level\'s range short, from the same scale', () => {
+    assert.deepEqual(([0, 1, 2, 3, 4] as const).map(level => rangeFor(scale(105), level)), ['0', '1–26', '27–52', '53–78', '79–105']);
+    assert.deepEqual(([1, 2, 3, 4] as const).map(level => rangeFor(scale(2), level)), [null, '1', null, '2']);
+    assert.equal(rangeFor(scale(48, true), 4), '37 or more');
+    assert.equal(rangeFor(null, 2), null);
   });
 
   test('without contributions, gives each stage its share', () => {
