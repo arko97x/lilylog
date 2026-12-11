@@ -12,7 +12,7 @@ const hint = 'Any public GitHub profile';
       <span class="lookup__prefix" aria-hidden="true">github.com/</span>
       <input id={id} name="u" type="text" value={value} placeholder="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby={`${id}-hint`} aria-invalid={error ? 'true' : undefined} />
     </div>
-    <Button type="submit">Grow</Button>
+    <Button type="submit" data-umami-event="grow">Grow</Button>
   </div>
   <p id={`${id}-hint`} class="lookup__hint" data-hint={hint} aria-live="polite">{error ?? hint}</p>
 </form>

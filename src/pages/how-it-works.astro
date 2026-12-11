@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Prose from '../components/Prose.astro';
+import Button from '../components/Button.astro';
 import { BACKING, LEGEND_SHAPE, WATER, bandsFor, lilyDots, rangeFor, type Level } from '../core/index.ts';
 
 // The worked example comes from the core, so it can't drift from the rule.
@@ -68,10 +69,46 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
 
     <h2>What Lilylog keeps</h2>
     <p>No accounts and no database: only recent ponds, cached for up to a day. Lilylog asks GitHub for the same calendar anyone can see on your profile, and videos are recorded in your browser without being uploaded.</p>
+    <p>Visits and button clicks are counted with a self-hosted <a href="https://umami.is" target="_blank" rel="noopener">Umami<span class="visually-hidden"> (opens in a new tab)</span></a>, which sets no cookies and keeps no personal details. Browsers that ask not to be tracked aren’t counted.</p>
+    <div class="analytics" data-analytics hidden>
+      <Button variant="quiet" size="sm" data-analytics-toggle>Turn off analytics</Button>
+      <span class="analytics__status" data-analytics-status aria-live="polite"></span>
+    </div>
   </Prose>
 </Base>
 
+<script>
+  // The switch for this device: Umami skips every visit and click while umami.disabled is set.
+  const box = document.querySelector<HTMLElement>('[data-analytics]');
+  const toggle = box?.querySelector<HTMLButtonElement>('[data-analytics-toggle]');
+  const status = box?.querySelector<HTMLElement>('[data-analytics-status]');
+  if (box && toggle && status) {
+    const read = () => { try { return localStorage.getItem('umami.disabled') === '1'; } catch { return null; } };
+    const show = () => {
+      const off = read();
+      toggle.textContent = off ? 'Turn analytics back on' : 'Turn off analytics';
+      status.textContent = off ? 'Off on this device.' : '';
+    };
+    // Without storage the choice can't be kept, so the switch isn't offered.
+    if (read() !== null) {
+      box.hidden = false;
+      show();
+      toggle.addEventListener('click', () => {
+        try {
+          if (read()) localStorage.removeItem('umami.disabled');
+          else localStorage.setItem('umami.disabled', '1');
+        } catch { /* storage refused: nothing changes */ }
+        show();
+      });
+    }
+  }
+</script>
+
 <style>
+  .analytics { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+  .analytics[hidden] { display: none; }
+  .analytics__status { color: var(--ink-3); font-size: .9375rem; }
+
   .scale { width: 100%; margin: 20px 0 16px; border-collapse: collapse; }
   .scale th, .scale td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
   .scale th { font-weight: 500; padding-right: 24px; }

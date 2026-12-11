@@ -27,6 +27,7 @@ One dependency-free core turns a contribution calendar into the pond: weeks, gro
 | Embed | `<lily-log user="…">` web component: one classic script at `/embed.js`, drawing `/{user}.json` in a shadow root | Framework-agnostic; sizes to its container, not the viewport. Served from the site itself, so there's no package to publish and every embed stays current. |
 | Terminal | `curl` returns a coloured still pond; later a zero-dependency `npx` command animates it | Braille characters (2×4 dots each) keep the dot lilies legible. |
 | Tests | Node's built-in test runner | Determinism, levels and output snapshots for the core. |
+| Analytics | Self-hosted Umami, loaded by `layouts/Base.astro` | Cookieless visits and named click events (`data-umami-event`, or `track()` in `scripts/track.ts`). Only in production builds on the live domain; skipped for Do Not Track, Global Privacy Control, the switch on How it works, or `?analytics=off`. Queries are stripped except campaign tags. Never in the embed, which runs on other people's sites. |
 
 Dependencies: runtime `astro`, `@astrojs/netlify`, `@resvg/resvg-js`; development `typescript`, `@astrojs/check`, `@types/node` (types for the tests' `node:test` and `node:assert`), `esbuild` (bundles the embed into one file at build time; pinned to the version the Netlify adapter already installs). Adding anything else needs a stated reason. TypeScript stays on 6.x until `@astrojs/check` accepts 7.
 

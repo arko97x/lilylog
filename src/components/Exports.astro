@@ -31,7 +31,7 @@ const shape = (ratio: number) => ratio >= 1 ? `width: 14px; height: ${(14 / rati
       <p>Paste your <i>pondtribution</i> graph in your GitHub README.</p>
       <pre class="exports__snippet" translate="no"><code id="readme">{readme}</code></pre>
       <div class="exports__actions">
-        <Button size="sm" data-copy="readme">Copy Markdown</Button>
+        <Button size="sm" data-copy="readme" data-umami-event="copy-readme">Copy Markdown</Button>
       </div>
     </div>
 
@@ -40,8 +40,8 @@ const shape = (ratio: number) => ratio >= 1 ? `width: 14px; height: ${(14 / rati
       <p>A live, animated pond for your own website. It fills the width it’s given.</p>
       <pre class="exports__snippet" translate="no"><code id="embed">{embed}</code></pre>
       <div class="exports__actions">
-        <Button size="sm" data-copy="embed">Copy code</Button>
-        <a class="exports__more" href="/how-it-works#embed">Using it with React, Vue and others</a>
+        <Button size="sm" data-copy="embed" data-umami-event="copy-embed">Copy code</Button>
+        <a class="exports__more" href="/how-it-works#embed" data-umami-event="embed-help">Using it with React, Vue and others</a>
       </div>
     </div>
 

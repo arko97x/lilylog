@@ -21,6 +21,10 @@ const origin = import.meta.env.DEV || !Astro.site ? Astro.url.origin : Astro.sit
 const canonical = new URL(path, origin).href;
 const fullTitle = title === 'Lilylog' ? 'Lilylog · Your GitHub year, in bloom' : `${title} · Lilylog`;
 const here = path;
+// Visits and button clicks, counted by a self-hosted Umami (cookieless). The ID isn't
+// a secret: it's in every page. Empty, nothing loads.
+const UMAMI_WEBSITE_ID = '9ddc5ea8-2823-4906-921d-4d350fd4f9d6';
+const analytics = import.meta.env.PROD && UMAMI_WEBSITE_ID ? UMAMI_WEBSITE_ID : null;
 ---
 
 <!doctype html>
@@ -46,6 +50,50 @@ const here = path;
     {image && <meta property="og:image" content={new URL(image, origin).href} />}
     {image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    {analytics && (
+      <script is:inline define:vars={{ websiteId: analytics }}>
+        // Only on the live domain, never for a browser that asks not to be tracked, and
+        // never once turned off on this device: from the switch on How it works, or by
+        // visiting any page with ?analytics=off (?analytics=on turns it back on).
+        (() => {
+          const host = 'lilylog.arccc.co';
+          const params = new URLSearchParams(location.search);
+          const setting = params.get('analytics');
+          let off = setting === 'off';
+          try {
+            if (setting === 'off') localStorage.setItem('umami.disabled', '1');
+            else if (setting === 'on') localStorage.removeItem('umami.disabled');
+            off = localStorage.getItem('umami.disabled') === '1';
+          } catch {}
+          if (setting === 'off' || setting === 'on') {
+            params.delete('analytics');
+            const query = params.toString();
+            history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
+          }
+          const privacy = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+          if (off || privacy || location.hostname !== host) return;
+          // Addresses are sent without their query (campaign tags aside), referrers without theirs.
+          const campaign = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
+          window.lilylogBeforeSend = (_type, payload) => {
+            if (!payload?.url) return payload;
+            const url = new URL(payload.url, location.origin);
+            const kept = new URLSearchParams([...url.searchParams].filter(([key]) => campaign.has(key))).toString();
+            let referrer = payload.referrer;
+            try { if (referrer) { const r = new URL(referrer, location.origin); referrer = r.origin + r.pathname; } } catch {}
+            return { ...payload, url: url.pathname + (kept ? `?${kept}` : ''), referrer };
+          };
+          const tracker = document.createElement('script');
+          tracker.defer = true;
+          tracker.src = 'https://analytics.arccc.co/script.js';
+          tracker.dataset.websiteId = websiteId;
+          tracker.dataset.domains = host;
+          tracker.dataset.doNotTrack = 'true';
+          tracker.dataset.excludeHash = 'true';
+          tracker.dataset.beforeSend = 'lilylogBeforeSend';
+          document.head.append(tracker);
+        })();
+      </script>
+    )}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

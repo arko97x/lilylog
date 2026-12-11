@@ -2,6 +2,7 @@
 // link, and make a picture or video in the chosen size.
 import { FORMATS, mediaSize } from '../render/formats.ts';
 import { pondPicture, recordPond, recordingType, type Recording } from './media.ts';
+import { track } from './track.ts';
 
 // Tabs, following the ARIA tabs pattern: arrow keys, Home and End move and select.
 document.querySelectorAll<HTMLElement>('[data-tabs]').forEach(list => {
@@ -23,14 +24,16 @@ document.querySelectorAll<HTMLElement>('[data-tabs]').forEach(list => {
     list.style.setProperty('--w', `${tab.offsetWidth}px`);
   };
   new ResizeObserver(place).observe(list);
-  tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
+  tabs.forEach((tab, i) => tab.addEventListener('click', () => { select(i); track('tab', { tab: tab.id.replace(/^tab-/, '') }); }));
   list.addEventListener('keydown', event => {
     const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
     if (current < 0) return;
     const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: tabs.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    select((next + tabs.length) % tabs.length, true);
+    const index = (next + tabs.length) % tabs.length;
+    select(index, true);
+    track('tab', { tab: tabs[index]!.id.replace(/^tab-/, '') });
   });
 });
 
@@ -190,6 +193,7 @@ if (media && data) {
     if (busy || go.getAttribute('aria-disabled') === 'true') return;
     const recording = JSON.parse(data.textContent ?? '{}') as Recording;
     recording.caption = media.dataset.caption ?? recording.login;
+    track('media-download', { kind, format: format.id });
     const suffix = format.height ? `-${format.id}` : '';
     if (kind === 'image') {
       lock(true);
@@ -198,6 +202,7 @@ if (media && data) {
         save(await pondPicture(recording, format), `${login}-pond${suffix}.png`);
       } catch {
         status.textContent = 'That didn’t work. Try again, or try another browser.';
+        track('media-error', { kind, format: format.id });
       } finally { lock(false); }
       return;
     }
@@ -214,6 +219,7 @@ if (media && data) {
       save(blob, `${login}-pond${suffix}.${extension}`);
     } catch {
       status.textContent = 'Recording failed. Try again, or try another browser.';
+      track('media-error', { kind, format: format.id });
     } finally {
       progress.hidden = true;
       go.style.minWidth = '';
