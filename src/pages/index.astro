@@ -14,12 +14,6 @@ const pond = sample.ok ? describePond(sample.days) : null;
 const typed = Astro.url.searchParams.get('u');
 const error = typed === null ? undefined : typed.trim() ? 'That isn’t a GitHub username' : 'Type a GitHub username';
 setCache(Astro.response.headers, typed === null && pond ? 'pond' : 'never');
-const exports = [
-  ['README image', 'An animated pond for your GitHub profile'],
-  ['Picture', 'A still PNG for posts and slides'],
-  ['Video', 'A nine-second loop, recorded in your browser'],
-  ['Link', 'Your pond’s own page, which previews as your pond'],
-];
 ---
 
 <Base title="Lilylog" description="Lilylog grows a GitHub profile’s last year into a lily pond: one lily per week, from open water to full bloom." image={pond ? `/${SAMPLE}.png` : undefined} imageAlt={pond?.summary}>
@@ -36,14 +30,6 @@ const exports = [
         </div>
       )}
     </section>
-
-    <div class="wrap"><section class="take" aria-labelledby="take">
-      <h2 id="take" class="display">Take it with you</h2>
-      <ul>
-        {exports.map(([name, line]) => <li><span class="take__name">{name}</span><span class="take__line">{line}</span></li>)}
-      </ul>
-      <p class="take__more"><a href="/how-it-works">How a year becomes a pond</a></p>
-    </section></div>
   </main>
 </Base>
 
@@ -54,18 +40,7 @@ const exports = [
   }
   h1 { font-size: clamp(2.75rem, 1.4rem + 4.4vw, 5.25rem); }
   .hero__lede { margin: 20px 0 40px; color: var(--ink-2); font-size: 1.25rem; text-wrap: pretty; }
-  .take { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px clamp(32px, 5vw, 80px); padding-block: 64px 0; border-top: 1px solid var(--line); }
-  .take h2 { font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem); }
-  .take ul { display: grid; }
-  .take li { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 16px; padding-block: 14px; border-bottom: 1px solid var(--line); }
-  .take li:first-child { padding-top: 6px; }
-  .take__name { font-weight: 500; }
-  .take__line { color: var(--ink-2); }
-  .take__more { grid-column: 2; font-size: 1rem; }
   @media (max-width: 880px) {
-    .hero, .take { grid-template-columns: minmax(0, 1fr); }
-    .hero { min-height: 0; padding-top: 24px; }
-    .take__more { grid-column: 1; }
+    .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 24px; }
   }
-  @media (max-width: 520px) { .take li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 </style>
