@@ -39,6 +39,32 @@ describe('water', () => {
     assert.ok(difference(10_000 + STONE_LIFETIME) < .05);
     assert.equal(difference(9_000), 0, 'a stone not yet thrown changes nothing');
   });
+
+  test('a ring is felt only near its front, and nowhere else changes', () => {
+    // The field as it was before rings were cut off past their front.
+    const uncut = (time: number, ripples: Ripple[]) => {
+      const calm = waterAt(time);
+      return (x: number, y: number) => {
+        let displacement = 0;
+        for (const ripple of ripples) {
+          const age = (time - ripple.started) / 1000;
+          if (age < 0) continue;
+          const distance = Math.hypot(x - ripple.x, y - ripple.y);
+          const front = distance - age * (ripple.kind === 'breath' ? 30 : 105);
+          displacement += ripple.kind === 'breath'
+            ? Math.cos(front * .24) * Math.exp(-Math.abs(front) / 10) * Math.exp(-age * .9) * 1.9
+            : Math.cos(front * .13) * Math.exp(-Math.abs(front) / 24) * Math.exp(-age * .42) * 1.4;
+        }
+        const base = (calm(x, y) - .44) / .16;
+        return Math.max(0, Math.min(.999, .44 + base * .16 + displacement * .22));
+      };
+    };
+    const ripples: Ripple[] = [{ x: 150, y: 100, started: 9_200, kind: 'stone' }, { x: 40, y: 60, started: 9_000, kind: 'breath' }, { x: 260, y: 30, started: 8_000, kind: 'breath' }];
+    for (const time of [9_300, 10_000, 11_500]) {
+      const cut = sample(waterAt(time, ripples)), full = sample(uncut(time, ripples));
+      assert.ok(Math.max(...cut.map((value, i) => Math.abs(value - full[i]!))) < .001);
+    }
+  });
 });
 
 describe('breaths', () => {

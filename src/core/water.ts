@@ -40,6 +40,20 @@ export function waterAt(time: number, ripples: readonly Ripple[] = []): (x: numb
   const b = current(seconds, .29, 61, 2.1);
   const c = current(seconds, .32, 97, 4.2);
   const sway = current(seconds, .22, 71, 1.3);
+  // A ring is felt only near its front: past these distances its term is
+  // under 0.002, so those points skip it. Per-ring constants are worked out once.
+  const rings = ripples.flatMap(ripple => {
+    const age = (time - ripple.started) / 1000;
+    if (age < 0) return [];
+    const breath = ripple.kind === 'breath';
+    const travel = age * (breath ? 30 : 105), tail = breath ? 68 : 157;
+    const reach = travel + tail, inner = Math.max(0, travel - tail);
+    return [{
+      x: ripple.x, y: ripple.y, travel, reach, reach2: reach * reach, inner2: inner * inner,
+      wave: breath ? .24 : .13, width: breath ? 10 : 24,
+      strength: Math.exp(-age * (breath ? .9 : .42)) * (breath ? 1.9 : 1.4),
+    }];
+  });
   return (x, y) => {
     const driftX = x + 18 * Math.sin(y * .014 + sway);
     const driftY = y + 16 * Math.sin(x * .012 - seconds * .19);
@@ -47,17 +61,13 @@ export function waterAt(time: number, ripples: readonly Ripple[] = []): (x: numb
       + .72 * Math.sin(driftY * .053 - driftX * .018 + b)
       + .35 * Math.sin(driftX * .072 + driftY * .038 - c);
     let displacement = 0;
-    for (const ripple of ripples) {
-      const age = (time - ripple.started) / 1000;
-      if (age < 0) continue;
-      const distance = Math.hypot(x - ripple.x, y - ripple.y);
-      if (ripple.kind === 'breath') {
-        const front = distance - age * 30;
-        displacement += Math.cos(front * .24) * Math.exp(-Math.abs(front) / 10) * Math.exp(-age * .9) * 1.9;
-      } else {
-        const front = distance - age * 105;
-        displacement += Math.cos(front * .13) * Math.exp(-Math.abs(front) / 24) * Math.exp(-age * .42) * 1.4;
-      }
+    for (const ring of rings) {
+      const dx = x - ring.x, dy = y - ring.y;
+      if (dx > ring.reach || dx < -ring.reach || dy > ring.reach || dy < -ring.reach) continue;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > ring.reach2 || d2 < ring.inner2) continue;
+      const front = Math.sqrt(d2) - ring.travel;
+      displacement += Math.cos(front * ring.wave) * Math.exp(-Math.abs(front) / ring.width) * ring.strength;
     }
     return Math.max(0, Math.min(.999, .44 + surface * .16 + displacement * .22));
   };
