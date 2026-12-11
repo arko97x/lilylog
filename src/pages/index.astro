@@ -45,6 +45,8 @@ import ProfileForm from '../components/ProfileForm.astro';
   @keyframes hero-show { to { opacity: 1; } }
   /* With JavaScript the o's are lilies from the first paint (scripts/hero.ts); without it they stay letters. */
   :global(.js) .hero__o { color: transparent; }
+  /* Keep the canvas lilies visible through their selected letter slots. */
+  :global(.js) .hero__o::selection { background: transparent; color: transparent; }
   /* Marks the baseline, so each o's lily sits where its letter's ink would be. */
   .hero__base { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
   .hero__lede { margin: 20px 0 40px; color: var(--ink-2); font-size: 1.25rem; text-wrap: pretty; }
