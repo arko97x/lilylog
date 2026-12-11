@@ -1,0 +1,72 @@
+/* One pond, as drawn by render/pond-html.ts and brought to life by scripts/pond.ts.
+   The site loads this through site.css; the <lily-log> embed puts it in its shadow
+   root, so a pond looks the same wherever it is. Uses --water, --ink, --ink-2,
+   --ink-3, --sans, --mono and --ease from whoever includes it. */
+
+.pond { position: relative; }
+.pond__water { position: relative; overflow: hidden; container-type: inline-size; padding: clamp(6px, 2.5%, 16px); border-radius: 4px; background: var(--water); -webkit-tap-highlight-color: transparent; user-select: none; }
+.pond__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pond__lilies { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+@container (max-width: 26rem) { .pond__lilies { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.pond__cell { position: relative; aspect-ratio: 1; translate: var(--jx) var(--jy); scale: var(--size); }
+.pond__lily { position: absolute; inset: 0; animation: lily-sway 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 9s) infinite; }
+.pond__lily canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pond__bloom { animation: lily-sway-bloom 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 8.65s) infinite; }
+.pond__water.is-still .pond__lily, .pond__water.is-still .pond__bloom { animation-play-state: paused; }
+.pond__tip { z-index: 3; top: 0; left: 0; translate: var(--tip-x, 0) var(--tip-y, 0); }
+
+.pond__caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: 1rem; }
+.pond__caption p { margin: 0; }
+.pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
+.pond__key li { display: inline-flex; align-items: center; gap: 6px; }
+.pond__key li.is-empty { color: var(--ink-3); }
+.pond__range { font-family: var(--mono); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.pond__key-lily { display: block; width: 22px; height: 22px; }
+.pond__key-water { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--water); color: #4f879d; font: 400 .75rem/1 var(--mono); }
+.pond__key-unit { color: var(--ink-3); font-size: .9375rem; }
+.pond__hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A week's label: a speech bubble that rises from its lily, then slides its text
+   up. scripts/pond.ts places its pointer with --tip-x/--tip-y and opens it with
+   data-open; data-side="below" puts it under the lily; data-glide eases moves. */
+.bubble {
+  position: absolute; display: grid; place-items: center;
+  min-width: 72px; min-height: 34px; padding: 8px 12px;
+  border: 1px solid #cbc9be; border-radius: 8px; background: #fbfaf3; color: #292d27;
+  box-shadow: 0 3px 8px #292d2714; font: 500 .8125rem/1.2 var(--sans); text-align: center; white-space: nowrap;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+  opacity: var(--bubble-open, 0);
+  transform: translate3d(-50%, calc(-100% + (1 - var(--bubble-open, 0)) * 11px), 0) scale(calc(.96 + var(--bubble-open, 0) * .04));
+  transform-origin: 50% 100%;
+  transition: transform 380ms var(--ease), opacity 220ms ease;
+}
+.bubble[data-open] { --bubble-open: 1; }
+.bubble[data-glide] { transition: transform 380ms var(--ease), opacity 220ms ease, translate 260ms var(--ease); }
+.bubble[data-side='below'] { transform: translate3d(-50%, calc((var(--bubble-open, 0) - 1) * 11px), 0) scale(calc(.96 + var(--bubble-open, 0) * .04)); transform-origin: 50% 0; }
+.bubble::after {
+  content: ''; position: absolute; left: calc(50% + var(--bubble-arrow, 0px)); bottom: -4px; width: 7px; height: 7px;
+  border-right: 1px solid #cbc9be; border-bottom: 1px solid #cbc9be; background: #fbfaf3; transform: translateX(-50%) rotate(45deg);
+}
+.bubble[data-side='below']::after { top: -4px; bottom: auto; transform: translateX(-50%) rotate(225deg); }
+.bubble__window { position: relative; z-index: 1; overflow: hidden; }
+.bubble__text { display: block; transform: translate3d(0, calc((1 - var(--bubble-open, 0)) * 110%), 0); transition: transform 320ms var(--ease) 90ms; }
+
+/* The core's sway (motion.ts): a gust arrives, eases off, then a weaker counter-swell. */
+@keyframes lily-sway {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  22% { translate: calc(var(--amp) * 3px) calc(var(--amp) * -.8px); rotate: calc(var(--amp) * 2.4deg); }
+  48% { translate: calc(var(--amp) * 1.2px) calc(var(--amp) * 1.4px); rotate: calc(var(--amp) * .4deg); }
+  74% { translate: calc(var(--amp) * -1.8px) calc(var(--amp) * .5px); rotate: calc(var(--amp) * -1.8deg); }
+}
+@keyframes lily-sway-bloom {
+  0%, 100% { translate: 0 0; }
+  22% { translate: calc(var(--amp) * 2.6px) calc(var(--amp) * -1px); }
+  48% { translate: calc(var(--amp) * .6px) calc(var(--amp) * 1.6px); }
+  74% { translate: calc(var(--amp) * -2px) calc(var(--amp) * .4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pond__lily, .pond__bloom { animation: none; }
+  .bubble, .bubble[data-glide], .bubble__text { transition: none; }
+}

@@ -1,0 +1,62 @@
+// A pond's markup for the browser: water, one cell per week, the week label and
+// the printed key. The pond page renders it on the server; the <lily-log> embed
+// renders the same string from /{user}.json. scripts/pond.ts then draws the
+// water and lilies into it. Styles live in styles/pond.css.
+import { rangeFor, type Level, type Placement, type Pond } from '../core/index.ts';
+import { OFF_SCALE_SIZE } from './svg.ts';
+
+/** What a browser needs to draw a pond: no daily counts, nothing to compute. */
+export type PondView = {
+  login: string;
+  countLabel: string;
+  summary: string;
+  /** Each stage's weekly range, open water first; null where no whole number falls in a step. */
+  ranges: (string | null)[];
+  weeks: { level: Level; offScale: boolean; label: string; placement: Placement }[];
+};
+
+const STAGES = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'];
+const LEVELS: Level[] = [0, 1, 2, 3, 4];
+
+export function pondView(pond: Pond, login: string): PondView {
+  return {
+    login,
+    countLabel: pond.countLabel,
+    summary: pond.summary,
+    ranges: LEVELS.map(level => rangeFor(pond.scale, level)),
+    weeks: pond.weeks.map(({ level, offScale, label, placement }) => ({ level, offScale, label, placement })),
+  };
+}
+
+const escape = (text: string) => text.replace(/[&<>"']/g, c => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": '#39' }[c]};`);
+
+/**
+ * The inside of a `<figure class="pond">`. `label` is the water's accessible
+ * name (the summary by default); `note` is trusted HTML added to the caption line.
+ */
+export function pondHtml(view: PondView, options: { label?: string; note?: string } = {}) {
+  const cells = view.weeks.map((week, i) => {
+    const p = week.placement;
+    const style = `--jx:${(p.dx * 100).toFixed(1)}%;--jy:${(p.dy * 100).toFixed(1)}%;--size:${(p.scale * (week.offScale ? OFF_SCALE_SIZE : 1)).toFixed(2)};--amp:${p.amp.toFixed(2)};--lag:${p.lag.toFixed(2)}s`;
+    const lily = week.level > 0
+      ? `<div class="pond__lily" data-notch="${p.notch.toFixed(3)}" data-phase="${p.phase.toFixed(3)}" data-seed="${i}"><canvas class="pond__pad"></canvas>${week.level > 1 ? '<canvas class="pond__bloom"></canvas>' : ''}</div>`
+      : '';
+    return `<li class="pond__cell" data-level="${week.level}" data-label="${escape(week.label)}" style="${style}">${lily}</li>`;
+  }).join('');
+  const key = LEVELS.map(level => {
+    const range = view.ranges[level] ?? null;
+    const mark = level === 0
+      ? '<span class="pond__key-water" aria-hidden="true">~</span>'
+      : `<canvas class="pond__key-lily" data-level="${level}" aria-hidden="true"></canvas>`;
+    return `<li${range === null ? ' class="is-empty"' : ''}>${mark}<span class="pond__hidden">${STAGES[level]}: </span><span class="pond__range">${escape(range ?? '–')}</span></li>`;
+  }).join('');
+  return `<div class="pond__water" role="img" aria-label="${escape(options.label ?? view.summary)}">`
+    + '<canvas class="pond__canvas" aria-hidden="true"></canvas>'
+    + `<ol class="pond__lilies" aria-hidden="true">${cells}</ol>`
+    + '<span class="bubble pond__tip" data-side="above" aria-hidden="true"><span class="bubble__window"><span class="bubble__text"></span></span></span>'
+    + '</div>'
+    + '<figcaption class="pond__caption">'
+    + `<p><span class="pond__count">${escape(view.countLabel)}</span> in the last year${options.note ?? ''}</p>`
+    + `<ul class="pond__key" aria-label="Contributions a week, by stage">${key}<li class="pond__key-unit">a week</li></ul>`
+    + '</figcaption>';
+}

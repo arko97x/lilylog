@@ -17,7 +17,8 @@ function drawLily(holder: HTMLElement, level: Level, size: number) {
   if (bloomContext) paintDots(bloomContext, lily.bloom, size, size / 2, size / 2, true);
 }
 
-function pond(figure: HTMLElement) {
+/** Draws the pond in a `.pond` figure rendered by render/pond-html.ts. */
+export function growPond(figure: HTMLElement) {
   const water = figure.querySelector<HTMLElement>('.pond__water')!;
   const canvas = water.querySelector('canvas')!;
   const context = canvas.getContext('2d', { alpha: false })!;
@@ -178,4 +179,3 @@ function pond(figure: HTMLElement) {
   });
 }
 
-document.querySelectorAll<HTMLElement>('[data-pond]').forEach(pond);
