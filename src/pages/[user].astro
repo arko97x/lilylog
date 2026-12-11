@@ -5,6 +5,7 @@ import Pond from '../components/Pond.astro';
 import ProfileForm from '../components/ProfileForm.astro';
 import Exports from '../components/Exports.astro';
 import { pictureSize } from '../render/svg.ts';
+import { embedSnippet, readmeSnippet, siteOrigin } from '../lib/snippets.ts';
 import Button from '../components/Button.astro';
 import { describePond } from '../core/index.ts';
 import { lookup } from '../lib/github.ts';
@@ -32,11 +33,10 @@ if (problem) {
 const ok = result?.ok ? result : null;
 const pond = ok ? describePond(ok.days) : null;
 const name = ok?.profile.login ?? login ?? asked;
-// Snippets point at the primary domain (astro.config.mjs) however this page was reached; locally, at the dev server.
-const origin = import.meta.env.DEV || !Astro.site ? Astro.url.origin : Astro.site.origin;
+const origin = siteOrigin(Astro.site, Astro.url);
 const page = `${origin}/${name}`;
-const readme = `[![${name}’s pondtribution graph](${origin}/${name}.svg)](${page})`;
-const embed = `<script src="${origin}/embed.js" defer></script>\n<lily-log user="${name}"></lily-log>`;
+const readme = readmeSnippet(origin, name);
+const embed = embedSnippet(origin, name);
 const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last year` : '';
 ---
 

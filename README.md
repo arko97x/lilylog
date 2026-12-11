@@ -49,6 +49,8 @@ Every pond page has three tabs:
 
 - **Media.** A still picture (PNG) or a nine-second video that loops (MP4, or WebM where a browser can't make MP4). Each comes in the pond's own shape or sized for X, LinkedIn, Instagram, stories and square feeds. Both are made in the browser; nothing is uploaded.
 
+For coding assistants, [lilylog.arccc.co/llms.txt](https://lilylog.arccc.co/llms.txt) explains all of this in one file.
+
 ## How it works
 
 One dependency-free TypeScript core (`src/core`) turns a contribution calendar into a pond: the weeks, their growth stages, where each lily sits, the water, and every lily as a list of dots. Each output is a thin renderer over that core, so the lily on the page, in the embed, in the README image and in a video is the same lily.

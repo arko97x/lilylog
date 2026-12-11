@@ -44,7 +44,7 @@ The core lives in `src/core/`, with `index.ts` as its public surface. Lilies are
 
 ## Renderers in the browser
 
-The pond page and the embed draw a pond from the same three files: `src/render/pond-html.ts` (markup, from a `PondView`), `src/styles/pond.css` (styles and the sway) and `src/scripts/pond.ts` (`growPond` draws the water and lilies). Change a pond there, not in a page. The embed (`src/embed/lily-log.ts`) is bundled by `src/pages/embed.js.ts` when the site builds; it loads the water font from `/fonts/`, which `public/_headers` opens to other sites.
+The pond page and the embed draw a pond from the same three files: `src/render/pond-html.ts` (markup, from a `PondView`), `src/styles/pond.css` (styles and the sway) and `src/scripts/pond.ts` (`growPond` draws the water and lilies). Change a pond there, not in a page. The README and embed snippets come from `src/lib/snippets.ts`, shared by pond pages and `/llms.txt` (`src/lib/llms.ts`); when an address, a snippet or a rule in How it works changes, change `llms.ts` with it. The embed (`src/embed/lily-log.ts`) is bundled by `src/pages/embed.js.ts` when the site builds; it loads the water font from `/fonts/`, which `public/_headers` opens to other sites.
 
 ## Working rules
 

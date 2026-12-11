@@ -4,6 +4,7 @@ import '../styles/site.css';
 import '../styles/pond.css';
 import '../styles/button.css';
 import Logo from '../components/Logo.astro';
+import { siteOrigin } from '../lib/snippets.ts';
 
 interface Props {
   title: string;
@@ -16,8 +17,7 @@ interface Props {
 const { title, description, image, imageAlt, flush = false } = Astro.props;
 // Prerendered pages see their file name (about.html); visitors see /about.
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/';
-// The primary domain (astro.config.mjs), even when a page is reached another way; the dev server's own while developing.
-const origin = import.meta.env.DEV || !Astro.site ? Astro.url.origin : Astro.site.origin;
+const origin = siteOrigin(Astro.site, Astro.url);
 const canonical = new URL(path, origin).href;
 const fullTitle = title === 'Lilylog' ? 'Lilylog · Your GitHub year, in bloom' : `${title} · Lilylog`;
 const here = path;
