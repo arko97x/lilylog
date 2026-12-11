@@ -50,6 +50,7 @@
   content: ''; position: absolute; left: calc(50% + var(--bubble-arrow, 0px)); bottom: -4px; width: 7px; height: 7px;
   border-right: 1px solid #cbc9be; border-bottom: 1px solid #cbc9be; background: #fbfaf3; transform: translateX(-50%) rotate(45deg);
 }
+.bubble[data-glide]::after { transition: left 260ms var(--ease); }
 .bubble[data-side='below']::after { top: -4px; bottom: auto; transform: translateX(-50%) rotate(225deg); }
 .bubble__window { position: relative; z-index: 1; overflow: hidden; }
 .bubble__text { display: block; transform: translate3d(0, calc((1 - var(--bubble-open, 0)) * 110%), 0); transition: transform 320ms var(--ease) 90ms; }
@@ -70,5 +71,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pond__lily, .pond__bloom { animation: none; }
-  .bubble, .bubble[data-glide], .bubble__text { transition: none; }
+  .bubble, .bubble[data-glide], .bubble[data-glide]::after, .bubble__text { transition: none; }
 }

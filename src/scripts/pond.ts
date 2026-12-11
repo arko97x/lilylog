@@ -132,13 +132,19 @@ export function growPond(figure: HTMLElement) {
     const changed = tipText.textContent !== label;
     tipText.textContent = label;
     const box = water.getBoundingClientRect(), rect = cell.getBoundingClientRect();
+    // The bubble stays inside the water; its pointer stays over the lily, sliding
+    // along the bubble's edge (short of its rounded corners) near the sides.
     const half = tip.offsetWidth / 2 + 6;
-    const x = Math.min(box.width - half, Math.max(half, rect.left + rect.width / 2 - box.left));
+    const centre = rect.left + rect.width / 2 - box.left;
+    const x = Math.min(box.width - half, Math.max(half, centre));
+    const reach = tip.offsetWidth / 2 - 14;
+    const arrow = Math.max(-reach, Math.min(reach, centre - x));
     const above = rect.top - box.top > tip.offsetHeight + 10;
     const y = above ? rect.top - box.top + rect.height * .1 - 5 : rect.bottom - box.top - rect.height * .1 + 5;
     tip.toggleAttribute('data-glide', wasOpen);
     tip.style.setProperty('--tip-x', `${x.toFixed(1)}px`);
     tip.style.setProperty('--tip-y', `${y.toFixed(1)}px`);
+    tip.style.setProperty('--bubble-arrow', `${arrow.toFixed(1)}px`);
     tip.dataset.side = above ? 'above' : 'below';
     tip.toggleAttribute('data-open', true);
     if (wasOpen && changed && !reduced.matches) tipText.animate([{ transform: 'translate3d(0, 110%, 0)' }, { transform: 'none' }], { duration: 320, easing: EASE });
