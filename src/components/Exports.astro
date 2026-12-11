@@ -66,15 +66,15 @@ const tabs: { id: string; label: string; short?: string }[] = [
 </script>
 
 <style>
-  .exports { padding: 20px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .04), 0 8px 24px -12px rgb(23 32 28 / .08); }
+  .exports { padding: 20px; border-radius: 2px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .04), 0 8px 24px -12px rgb(23 32 28 / .08); }
 
   /* A segmented control: equal tabs, with a raised pill that slides to the chosen one. */
-  .exports__tabs { position: relative; display: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); padding: 3px; border-radius: 10px; background: var(--raised); }
+  .exports__tabs { position: relative; display: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); padding: 3px; border-radius: 2px; background: var(--raised); }
   :global(.js) .exports__tabs { display: grid; }
-  .exports__indicator { position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--w, calc((100% - 6px) / var(--n))); border-radius: 7px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .08); translate: var(--x, 3px) 0; transition: translate 260ms var(--ease), width 260ms var(--ease); }
-  .exports__tab { position: relative; z-index: 1; height: 34px; padding: 0 4px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font-size: .875rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--quick) var(--ease); -webkit-tap-highlight-color: transparent; }
+  .exports__indicator { position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--w, calc((100% - 6px) / var(--n))); border-radius: 2px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .08); translate: var(--x, 3px) 0; transition: translate 260ms var(--ease), width 260ms var(--ease); }
+  .exports__tab { position: relative; z-index: 1; height: 34px; padding: 0 4px; border: 0; border-radius: 2px; background: none; color: var(--ink-2); font-size: .875rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--quick) var(--ease); -webkit-tap-highlight-color: transparent; }
   .exports__tab:hover, .exports__tab[aria-selected='true'] { color: var(--ink); }
-  .exports__tab:focus-visible { outline-offset: -2px; border-radius: 7px; }
+  .exports__tab:focus-visible { outline-offset: -2px; border-radius: 2px; }
 
   /* All panels share one cell, so the card keeps the tallest one's height and never jumps. */
   .exports__panels { display: grid; gap: 24px; }
@@ -84,7 +84,7 @@ const tabs: { id: string; label: string; short?: string }[] = [
   .exports__panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--ink-2); font-size: 1rem; line-height: 1.55; }
   .exports__label { color: var(--ink); font-size: 1rem; font-weight: 500; }
   :global(.js) .exports__label { display: none; }
-  .exports__snippet { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--raised); color: var(--ink); font: 400 .8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .exports__snippet { margin: 0; padding: 10px 12px; border-radius: 2px; background: var(--raised); color: var(--ink); font: 400 .8125rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .exports__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 2px; }
   /* Copying and recording need scripts: without them, the snippets stay selectable and the video isn't offered. */
   :global(html:not(.js)) [data-copy], :global(html:not(.js)) #panel-video { display: none; }

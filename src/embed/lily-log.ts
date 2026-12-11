@@ -28,7 +28,7 @@ canvas { display: block; max-width: 100%; }
 .pond__caption a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
 .pond__caption a:hover { text-decoration-color: currentColor; }
 .pond__caption a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
-.waiting { display: grid; place-items: center; aspect-ratio: 3 / 2; padding: 16px; border-radius: 4px; background: var(--water); color: #47534d; font: 400 .9375rem/1.4 var(--sans); text-align: center; }
+.waiting { display: grid; place-items: center; aspect-ratio: 3 / 2; padding: 16px; border-radius: 2px; background: var(--water); color: #47534d; font: 400 .9375rem/1.4 var(--sans); text-align: center; }
 .waiting.is-problem { aspect-ratio: auto; min-height: 96px; }
 /* On any page colour, the key's lilies sit on water, as its open-water mark does. */
 .pond__key-lily { border-radius: 50%; background: var(--water); }

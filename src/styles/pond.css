@@ -4,7 +4,7 @@
    --ink-3, --sans, --mono and --ease from whoever includes it. */
 
 .pond { position: relative; }
-.pond__water { position: relative; overflow: hidden; container-type: inline-size; padding: clamp(6px, 2.5%, 16px); border-radius: 4px; background: var(--water); -webkit-tap-highlight-color: transparent; user-select: none; }
+.pond__water { position: relative; overflow: hidden; container-type: inline-size; padding: clamp(6px, 2.5%, 16px); border-radius: 2px; background: var(--water); -webkit-tap-highlight-color: transparent; user-select: none; }
 .pond__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pond__lilies { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 @container (max-width: 26rem) { .pond__lilies { grid-template-columns: repeat(7, minmax(0, 1fr)); } }

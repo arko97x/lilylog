@@ -25,7 +25,7 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
             <th scope="row">
               <span class="scale__stage">
                 <svg class="scale__sample" viewBox="-50 -50 100 100" width="56" height="56" aria-hidden="true" focusable="false">
-                  <rect x="-50" y="-50" width="100" height="100" rx="12" fill={WATER} />
+                  <rect x="-50" y="-50" width="100" height="100" rx="4" fill={WATER} />
                   {level === 0
                     ? <text x="0" y="2" text-anchor="middle" dominant-baseline="middle" class="scale__water">~</text>
                     : <>
@@ -82,7 +82,7 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
   .frameworks { display: grid; gap: 10px; max-width: 65ch; margin: 12px 0; padding-left: 1.1em; list-style: disc; color: var(--ink-2); }
   .frameworks strong { font-weight: 500; color: var(--ink); }
   .frameworks + p { margin-top: 12px; }
-  :is(.frameworks, p) code { padding: 1px 5px; border-radius: 4px; background: var(--raised); color: var(--ink); font: 400 .875em/1.5 var(--mono); overflow-wrap: anywhere; }
+  :is(.frameworks, p) code { padding: 1px 5px; border-radius: 2px; background: var(--raised); color: var(--ink); font: 400 .875em/1.5 var(--mono); overflow-wrap: anywhere; }
   .scale__range, .scale__unit { display: inline-block; white-space: nowrap; }
   @media (max-width: 520px) {
     .scale th { padding-right: 16px; }
