@@ -124,7 +124,7 @@ export async function recordPond(data: Recording, progress: (done: number) => vo
     });
     ctx.font = '400 11px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = '#5f6b65';
-    ctx.fillText('a week', x, row);
+    ctx.fillText('/week', x - 13, row); // straight after the top range, as on the page
   };
 
   frame(0);

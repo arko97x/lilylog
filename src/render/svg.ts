@@ -122,7 +122,7 @@ export function pondSvg(pond: Pond, { animated, cell = 96, columns = 9, caption 
     for (const level of [4, 3, 2, 1] as Level[]) {
       const range = rangeFor(pond.scale, level);
       if (!range) continue;
-      const text = level === 4 ? `${range} a week` : range;
+      const text = level === 4 ? `${range}/week` : range;
       key = `<text x="${n(x)}" y="${y}" text-anchor="end">${escape(text)}</text>` + key;
       x -= text.length * 6.6 + 4;
       x -= 22;

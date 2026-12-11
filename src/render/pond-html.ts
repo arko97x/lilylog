@@ -48,7 +48,7 @@ export function pondHtml(view: PondView, options: { label?: string; note?: strin
     const mark = level === 0
       ? '<span class="pond__key-water" aria-hidden="true">~</span>'
       : `<canvas class="pond__key-lily" data-level="${level}" aria-hidden="true"></canvas>`;
-    return `<li${range === null ? ' class="is-empty"' : ''}>${mark}<span class="pond__hidden">${STAGES[level]}: </span><span class="pond__range">${escape(range ?? '–')}</span></li>`;
+    return `<li${range === null ? ' class="is-empty"' : ''}>${mark}<span class="pond__hidden">${STAGES[level]}: </span><span class="pond__range">${escape(range ?? '–')}</span>${level === 4 ? '<span class="pond__key-unit">/week</span>' : ''}</li>`;
   }).join('');
   return `<div class="pond__water" role="img" aria-label="${escape(options.label ?? view.summary)}">`
     + '<canvas class="pond__canvas" aria-hidden="true"></canvas>'
@@ -57,6 +57,6 @@ export function pondHtml(view: PondView, options: { label?: string; note?: strin
     + '</div>'
     + '<figcaption class="pond__caption">'
     + `<p><span class="pond__count">${escape(view.countLabel)}</span> in the last year${options.note ?? ''}</p>`
-    + `<ul class="pond__key" aria-label="Contributions a week, by stage">${key}<li class="pond__key-unit">a week</li></ul>`
+    + `<ul class="pond__key" aria-label="Contributions a week, by stage">${key}</ul>`
     + '</figcaption>';
 }

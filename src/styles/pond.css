@@ -20,11 +20,13 @@
 .pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
 .pond__key li { display: inline-flex; align-items: center; gap: 6px; }
+.pond__key li:has(.pond__key-unit) { gap: 0; }
+.pond__key li:has(.pond__key-unit) > :first-child { margin-right: 6px; }
 .pond__key li.is-empty { color: var(--ink-3); }
 .pond__range { font-family: var(--mono); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .pond__key-lily { display: block; width: 22px; height: 22px; }
 .pond__key-water { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--water); color: #4f879d; font: 400 .75rem/1 var(--mono); }
-.pond__key-unit { color: var(--ink-3); font-size: .9375rem; }
+.pond__key-unit { margin-left: 1px; color: var(--ink-3); font-size: .9375rem; }
 .pond__hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A week's label: a speech bubble that rises from its lily, then slides its text
