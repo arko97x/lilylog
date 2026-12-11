@@ -1,4 +1,5 @@
 ---
+import Button from './Button.astro';
 // Any public profile: a username, @name, or a pasted github.com link.
 interface Props { value?: string; error?: string; id?: string }
 const { value = '', error, id = 'profile' } = Astro.props;
@@ -11,7 +12,7 @@ const hint = 'Any public GitHub profile';
       <span class="lookup__prefix" aria-hidden="true">github.com/</span>
       <input id={id} name="u" type="text" value={value} placeholder="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby={`${id}-hint`} aria-invalid={error ? 'true' : undefined} />
     </div>
-    <button class="button" type="submit">Grow</button>
+    <Button type="submit">Grow</Button>
   </div>
   <p id={`${id}-hint`} class="lookup__hint" data-hint={hint} aria-live="polite">{error ?? hint}</p>
 </form>

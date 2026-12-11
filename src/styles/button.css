@@ -1,0 +1,62 @@
+/* Buttons: a pixel-cut slab with Geist Pixel type. Each corner is a small square
+   notch (--cut), which tightens on hover; the slab casts a soft shadow and dips
+   a pixel when pressed. Two pseudo-elements draw it, so any element with these
+   classes gets the shape, including ones a script makes: ::before is the edge,
+   ::after the fill, 1px inside it. Markup uses components/Button.astro.
+
+   .button             primary: lily pink, white text
+   .button--quiet      white, with a 1px edge that follows the notches
+   .button--ghost      no surface until hovered
+   .button--sm         40px tall (48px by default)
+   .button--icon       square, for a single icon with a visually hidden label */
+
+.button {
+  --cut: 6px;
+  --edge: var(--primary);
+  --fill: var(--primary);
+  --edge-hover: var(--primary-hover);
+  --fill-hover: var(--primary-hover);
+  --height: 48px;
+  --shape: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, calc(100% - var(--cut)) var(--cut), 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, var(--cut) calc(100% - var(--cut)), 0 calc(100% - var(--cut)), 0 var(--cut), var(--cut) var(--cut));
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--height); padding: 0 20px 0 22px; border: 0; background: none; color: #fff;
+  font: 400 1.0625rem/1 var(--pixel); letter-spacing: -.01em; white-space: nowrap; text-decoration: none;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 3px 4px rgb(23 32 28 / .11));
+  transition: transform 140ms var(--ease), color var(--quick) var(--ease);
+}
+.button::before, .button::after {
+  content: ''; position: absolute; z-index: -1; clip-path: var(--shape);
+  transition: clip-path 180ms var(--ease), background-color 180ms var(--ease);
+}
+.button::before { inset: 0; background: var(--edge); }
+.button::after { inset: 1px; background: var(--fill); }
+.button:active { transform: translateY(1px) scale(.99); }
+.button:focus-visible { outline-offset: 4px; border-radius: 0; }
+.button[disabled] { cursor: default; opacity: .6; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .button:not([disabled]):hover { --cut: 4px; --edge: var(--edge-hover); --fill: var(--fill-hover); }
+}
+
+.button--quiet {
+  --edge: var(--line-strong); --fill: var(--surface);
+  --edge-hover: rgb(23 32 28 / .28); --fill-hover: var(--raised);
+  color: var(--ink);
+  filter: drop-shadow(0 2px 3px rgb(23 32 28 / .06));
+}
+.button--ghost {
+  --edge: transparent; --fill: transparent;
+  --edge-hover: transparent; --fill-hover: var(--raised);
+  color: var(--ink-2); filter: none;
+}
+.button--ghost:hover { color: var(--ink); }
+
+.button--sm { --height: 40px; --cut: 5px; padding: 0 15px 0 17px; font-size: 1rem; }
+@media (hover: hover) and (pointer: fine) { .button--sm:not([disabled]):hover { --cut: 3px; } }
+.button--icon { width: var(--height); padding: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .button, .button::before, .button::after { transition: none; }
+  .button:active { transform: none; }
+}

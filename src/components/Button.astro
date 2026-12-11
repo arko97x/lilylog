@@ -1,0 +1,25 @@
+---
+// A button, or a link that looks like one when given an href. The look lives in
+// styles/button.css (global, so buttons made by scripts share it): pick a variant,
+// a size, and `icon` for a square button holding one icon. Any other attribute
+// (data-*, aria-*, download, target…) passes through.
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = Omit<HTMLAttributes<'button'>, 'type'> & {
+  variant?: 'primary' | 'quiet' | 'ghost';
+  size?: 'md' | 'sm';
+  icon?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  href?: string;
+  download?: string | boolean;
+  target?: string;
+  rel?: string;
+};
+
+const { variant = 'primary', size = 'md', icon = false, type = 'button', href, class: className, ...rest } = Astro.props;
+const classes = ['button', variant !== 'primary' && `button--${variant}`, size === 'sm' && 'button--sm', icon && 'button--icon', className];
+---
+
+{href
+  ? <a href={href} class:list={classes} {...rest}><slot /></a>
+  : <button type={type} class:list={classes} {...rest}><slot /></button>}

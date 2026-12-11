@@ -146,7 +146,7 @@ if (record && status && progress && actions && data) {
       download.href = URL.createObjectURL(blob);
       download.download = `${recording.login}-pond.${extension}`;
       download.textContent = `Download ${extension.toUpperCase()}`;
-      download.className = 'button';
+      download.className = 'button button--sm'; // as Button.astro renders size="sm"
       actions.prepend(download);
       status.textContent = `${extension.toUpperCase()}, ${(blob.size / 1_000_000).toFixed(1)} MB`;
       record.classList.add('button--quiet');

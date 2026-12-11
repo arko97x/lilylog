@@ -2,6 +2,7 @@
 // Every page: one header (the blooming mark and two links), the page, one footer.
 import '../styles/site.css';
 import '../styles/pond.css';
+import '../styles/button.css';
 import Logo from '../components/Logo.astro';
 
 interface Props {
@@ -34,6 +35,7 @@ const here = path;
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/redaction-50.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-pixel-400.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Lilylog" />
     <meta property="og:title" content={fullTitle} />
