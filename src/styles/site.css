@@ -77,6 +77,20 @@ a:hover { text-decoration-color: currentColor; }
 .button--quiet:hover { background: var(--raised); }
 .button[disabled] { cursor: default; opacity: .6; }
 
+/* The core's sway (motion.ts): a gust arrives, eases off, then a weaker counter-swell. */
+@keyframes lily-sway {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  22% { translate: calc(var(--amp) * 3px) calc(var(--amp) * -.8px); rotate: calc(var(--amp) * 2.4deg); }
+  48% { translate: calc(var(--amp) * 1.2px) calc(var(--amp) * 1.4px); rotate: calc(var(--amp) * .4deg); }
+  74% { translate: calc(var(--amp) * -1.8px) calc(var(--amp) * .5px); rotate: calc(var(--amp) * -1.8deg); }
+}
+@keyframes lily-sway-bloom {
+  0%, 100% { translate: 0 0; }
+  22% { translate: calc(var(--amp) * 2.6px) calc(var(--amp) * -1px); }
+  48% { translate: calc(var(--amp) * .6px) calc(var(--amp) * 1.6px); }
+  74% { translate: calc(var(--amp) * -2px) calc(var(--amp) * .4px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; }
 }

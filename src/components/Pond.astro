@@ -64,22 +64,9 @@ const recording = JSON.stringify({ login, key: key.slice(1).map(({ range }) => r
   .pond__lilies { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
   @container (max-width: 26rem) { .pond__lilies { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
   .pond__cell { position: relative; aspect-ratio: 1; translate: var(--jx) var(--jy); scale: var(--size); }
-  .pond__lily { position: absolute; inset: 0; animation: pond-sway 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 9s) infinite; }
+  .pond__lily { position: absolute; inset: 0; animation: lily-sway 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 9s) infinite; }
   .pond__lily canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .pond__bloom { animation: pond-sway-bloom 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 8.65s) infinite; }
-  /* The core's sway (motion.ts): a gust arrives, eases off, then a weaker counter-swell. */
-  @keyframes pond-sway {
-    0%, 100% { translate: 0 0; rotate: 0deg; }
-    22% { translate: calc(var(--amp) * 3px) calc(var(--amp) * -.8px); rotate: calc(var(--amp) * 2.4deg); }
-    48% { translate: calc(var(--amp) * 1.2px) calc(var(--amp) * 1.4px); rotate: calc(var(--amp) * .4deg); }
-    74% { translate: calc(var(--amp) * -1.8px) calc(var(--amp) * .5px); rotate: calc(var(--amp) * -1.8deg); }
-  }
-  @keyframes pond-sway-bloom {
-    0%, 100% { translate: 0 0; }
-    22% { translate: calc(var(--amp) * 2.6px) calc(var(--amp) * -1px); }
-    48% { translate: calc(var(--amp) * .6px) calc(var(--amp) * 1.6px); }
-    74% { translate: calc(var(--amp) * -2px) calc(var(--amp) * .4px); }
-  }
+  .pond__bloom { animation: lily-sway-bloom 9s ease-in-out calc(var(--x, 0) * 2.4s + var(--lag) - 8.65s) infinite; }
   .pond__water.is-still .pond__lily, .pond__water.is-still .pond__bloom { animation-play-state: paused; }
   .pond__water :global(.pond__tip) { z-index: 3; top: 0; left: 0; translate: var(--tip-x, 0) var(--tip-y, 0); }
 

@@ -1,11 +1,9 @@
 // Brings each pond on the page to life: the core's water field in ASCII, the
 // dot lilies, their entrance, week labels and stones dropped by a tap.
 // Animation pauses offscreen and in hidden tabs; reduced motion gets a still frame.
-import {
-  LEGEND_SHAPE, PAD_CLEARANCE, PAD_RADIUS, STONE_LIFETIME, WATER, WATER_COLORS, WATER_FPS, WATER_GLYPHS, WATER_GLYPH_SIZE, WATER_SPACING,
-  breaths, glyphIndex, lilyDots, waterAt, type Level, type Ripple,
-} from '../core/index.ts';
+import { LEGEND_SHAPE, PAD_CLEARANCE, PAD_RADIUS, STONE_LIFETIME, WATER_FPS, breaths, lilyDots, waterAt, type Level, type Ripple } from '../core/index.ts';
 import { paintDots, prepare } from './paint.ts';
+import { drawWater, waterSurface, type Surface } from './water.ts';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
@@ -35,33 +33,19 @@ function pond(figure: HTMLElement) {
 
   let width = 0, height = 0;
   let open: { x: number; y: number }[] = [];
-  let pads: { x: number; y: number; r: number; lily: HTMLElement; shown: boolean }[] = [];
+  // `at`: when a pad's lily has surfaced enough to part the water (performance.now() time).
+  let pads: { x: number; y: number; r: number; lily: HTMLElement; at: number }[] = [];
+  let surface: Surface | null = null, parted = new Uint8Array(0);
   const taps: Ripple[] = [];
   let clock = Math.random() * 300_000; // each visit starts somewhere different in the currents
   let previous = 0, lastDraw = 0, frame = 0, visible = false, entered = false;
 
   const draw = () => {
-    if (!width || !height) return;
-    context.fillStyle = WATER;
-    context.fillRect(0, 0, width, height);
-    context.font = `${WATER_GLYPH_SIZE}px "IBM Plex Mono", monospace`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
+    if (!surface || !width || !height) return;
     // During the entrance a pad parts the water only once its lily has surfaced.
-    if (entered) for (const pad of pads) if (!pad.shown && Number(getComputedStyle(pad.lily).opacity) > .4) pad.shown = true;
-    const standing = pads.filter(pad => pad.shown);
-    const field = waterAt(clock, [...taps, ...breaths(open, clock)]);
-    for (let y = WATER_SPACING.y / 2; y < height; y += WATER_SPACING.y) {
-      for (let x = WATER_SPACING.x / 2; x < width; x += WATER_SPACING.x) {
-        let clear = false;
-        for (const pad of standing) if (Math.abs(x - pad.x) < pad.r && Math.abs(y - pad.y) < pad.r && Math.hypot(x - pad.x, y - pad.y) < pad.r) { clear = true; break; }
-        if (clear) continue;
-        const index = glyphIndex(field(x, y));
-        if (!index) continue;
-        context.fillStyle = WATER_COLORS[index]!;
-        context.fillText(WATER_GLYPHS[index]!, x, y);
-      }
-    }
+    const now = performance.now();
+    pads.forEach((pad, i) => { parted[i] = pad.at <= now ? 1 : 0; });
+    drawWater(context, surface, waterAt(clock, [...taps, ...breaths(open, clock)]), parted);
   };
 
   const stop = () => { cancelAnimationFrame(frame); frame = 0; previous = 0; };
@@ -101,8 +85,10 @@ function pond(figure: HTMLElement) {
       const lily = cell.querySelector<HTMLElement>('.pond__lily');
       if (!lily) { open.push({ x, y }); continue; }
       if (entered) drawLily(lily, level, cell.offsetWidth);
-      pads.push({ x, y, r: PAD_RADIUS[level]! * rect.width + PAD_CLEARANCE, lily, shown: before.find(pad => pad.lily === lily)?.shown ?? false });
+      pads.push({ x, y, r: PAD_RADIUS[level]! * rect.width + PAD_CLEARANCE, lily, at: before.find(pad => pad.lily === lily)?.at ?? Infinity });
     }
+    surface = waterSurface(width, height, pads);
+    parted = new Uint8Array(pads.length);
     draw();
   };
 
@@ -110,16 +96,19 @@ function pond(figure: HTMLElement) {
   const enter = () => {
     entered = true;
     let order = 0;
+    const now = performance.now();
     for (const cell of cells) {
       const lily = cell.querySelector<HTMLElement>('.pond__lily');
       if (!lily) continue;
       drawLily(lily, Number(cell.dataset.level) as Level, cell.offsetWidth);
+      const pad = pads.find(pad => pad.lily === lily);
+      // The entrance curve is past .4 opacity about 80ms in.
+      if (pad) pad.at = reduced.matches ? 0 : now + order * 16 + 80;
       if (reduced.matches) continue;
       lily.animate([{ opacity: 0, scale: .55 }, { opacity: 1, scale: 1 }], { duration: 520, delay: order * 16, easing: EASE, fill: 'backwards' });
       lily.querySelector('.pond__bloom')?.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1 }], { duration: 480, delay: 520 + order * 12, easing: EASE, fill: 'backwards' });
       order++;
     }
-    for (const pad of pads) pad.shown = reduced.matches;
   };
 
   new ResizeObserver(place).observe(water);
