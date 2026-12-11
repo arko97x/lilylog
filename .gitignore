@@ -1,0 +1,31 @@
+# Dependencies and builds
+node_modules/
+dist/
+.astro/
+.vercel/
+.output/
+*.tsbuildinfo
+
+# Environment and secrets: only .env.example is tracked
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+
+# Local agent context: personal, never published
+CLAUDE.local.md
+.claude/settings.local.json
+AGENTS.override.md
+
+# OS and editors
+.DS_Store
+*.log
+.idea/
+.vscode/
+.zed/

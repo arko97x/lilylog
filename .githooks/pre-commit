@@ -1,0 +1,22 @@
+#!/bin/sh
+# Lilylog is a public repository. Block any commit that carries a secret or a
+# local machine path. Enable once per clone: git config core.hooksPath .githooks
+
+# Fail closed: without the scanner, nothing is committed.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed (brew install gitleaks)." >&2
+  echo "Commit blocked: this repository is public." >&2
+  exit 1
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner || {
+  echo "pre-commit: gitleaks found a possible secret. Remove it, and rotate it if it was real." >&2
+  exit 1
+}
+
+# Absolute home-folder paths reveal usernames and machine layout.
+if git diff --cached -U0 --no-color | grep -E '^\+' | grep -vE '^\+\+\+ ' \
+  | grep -qE '/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|C:\\Users\\'; then
+  echo "pre-commit: staged changes contain an absolute home-folder path. Use a relative path." >&2
+  exit 1
+fi
