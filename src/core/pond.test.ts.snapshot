@@ -24,6 +24,13 @@ exports[`pond snapshot 1`] = `
       }
     ]
   },
+  "key": [
+    "Open water · no contributions",
+    "Pad · 1–8 contributions a week",
+    "Bud · 9–17 contributions a week",
+    "Opening flower · 18–26 contributions a week",
+    "Full bloom · 27–35 contributions a week"
+  ],
   "weeks": [
     "2 Week of 7 Dec (4 days counted) · 15 contributions | -0.026 0.043 0.966 0.384 4.739 0.82 0.123",
     "4 Week of 14 Dec · 31 contributions | 0.039 0.028 0.956 4.921 1.069 0.745 0.146",

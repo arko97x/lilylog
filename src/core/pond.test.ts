@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { COLUMNS, bandsFor, countLabel, describePond, levelFor, positionOf, rowsFor, scaleFor, wholeWeeks, type ContributionDay } from './pond.ts';
+import { COLUMNS, bandsFor, countLabel, describePond, keyFor, levelFor, positionOf, rowsFor, scaleFor, wholeWeeks, type ContributionDay } from './pond.ts';
 import { seeded } from './random.ts';
 
 const DAY = 864e5;
@@ -235,7 +235,56 @@ describe('summary', () => {
       weeks: [],
       busiest: null,
       scale: null,
+      key: keyFor(null),
     });
+  });
+});
+
+describe('key', () => {
+  const scale = (reference: number, capped = false) => ({ reference, capped, bands: bandsFor(reference) });
+
+  test('gives each stage its weekly range, from open water up', () => {
+    assert.deepEqual(keyFor(scale(105)), [
+      'Open water · no contributions',
+      'Pad · 1–26 contributions a week',
+      'Bud · 27–52 contributions a week',
+      'Opening flower · 53–78 contributions a week',
+      'Full bloom · 79–105 contributions a week',
+    ]);
+  });
+
+  test('a capped scale\'s bloom has no top', () => {
+    const pond = describePond(sundays([...Array.from({ length: 20 }, () => 10), 500]));
+    assert.match(pond.key[4]!, new RegExp(`^Full bloom · ${pond.scale!.bands[3]!.from} or more contributions a week$`));
+  });
+
+  test('a small scale names single counts and empty stages', () => {
+    assert.deepEqual(keyFor(scale(2)).slice(1), ['Pad · none at this scale', 'Bud · 1 contribution a week', 'Opening flower · none at this scale', 'Full bloom · 2 contributions a week']);
+  });
+
+  test('every week\'s count falls in the range its stage gives', () => {
+    const range = (line: string) => {
+      const [, from, to, more] = line.match(/· (\d+)(?:–(\d+))?( or more)? contributions? a week$/) ?? [];
+      return from ? [Number(from), more ? Infinity : Number(to ?? from)] : null;
+    };
+    let capped = 0;
+    for (let k = 1; k <= 60; k++) {
+      const rand = seeded(k);
+      const base = 1 + (k % 12);
+      const totals = Array.from({ length: 53 }, () => rand() < .6 ? base + Math.floor(rand() * base * (1 + k % 4)) : 0);
+      if (k % 3 === 0) totals[k % 53] = base * (8 + k); // every third year has a spike, off the scale
+      const pond = describePond(sundays(totals));
+      if (pond.scale?.capped) capped++;
+      for (const week of pond.weeks.filter(w => w.level > 0)) {
+        const [from = NaN, to = NaN] = range(pond.key[week.level]!) ?? [];
+        assert.ok(from <= week.total && week.total <= to, `${week.total} in "${pond.key[week.level]}"`);
+      }
+    }
+    assert.ok(capped >= 5, `only ${capped} capped years`);
+  });
+
+  test('without contributions, gives each stage its share', () => {
+    assert.equal(describePond([]).key[1], 'Pad · up to a quarter of the busiest week');
   });
 });
 
@@ -280,6 +329,7 @@ test('pond snapshot', t => {
     total: pond.total,
     summary: pond.summary,
     scale: pond.scale,
+    key: pond.key,
     weeks: pond.weeks.map(({ label, level, placement: p }) =>
       `${level} ${label} | ${[p.dx, p.dy, p.scale, p.notch, p.phase, p.amp, p.lag].map(round).join(' ')}`),
   });

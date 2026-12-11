@@ -68,6 +68,8 @@ export type Pond = {
   busiest: number | null;
   /** Null when there are no contributions to scale. */
   scale: Scale | null;
+  /** The key, one line per level from open water to full bloom: each stage and its weekly range (`keyFor`). */
+  key: string[];
 };
 
 /** Pad radius as a fraction of the week's cell, by level. */
@@ -152,6 +154,25 @@ export function bandsFor(reference: number): Scale['bands'] {
   return [band(1), band(2), band(3), band(4)];
 }
 
+const STAGES = ['Pad', 'Bud', 'Opening flower', 'Full bloom'];
+const weekly = (n: number) => `${n} contribution${n === 1 ? '' : 's'} a week`;
+
+/**
+ * The key for a scale, one line per level from open water to full bloom, each
+ * stage with the weekly contributions it stands for. A capped scale's bloom has
+ * no top, so the key never hides a week beyond it. With no scale yet, each stage
+ * gives its share instead.
+ */
+export function keyFor(scale: Scale | null): string[] {
+  return ['Open water · no contributions', ...STAGES.map((stage, i) => {
+    if (!scale) return `${stage} · ${['up to a quarter', 'up to half', 'up to three quarters', 'more than three quarters'][i]} of the busiest week`;
+    const band = scale.bands[i];
+    if (!band) return `${stage} · none at this scale`;
+    if (i === 3 && scale.capped) return `${stage} · ${band.from} or more contributions a week`;
+    return `${stage} · ${band.from === band.to ? weekly(band.from) : `${band.from}–${band.to} contributions a week`}`;
+  })];
+}
+
 export function describePond(calendar: readonly ContributionDay[]): Pond {
   const days = [...calendar].sort((a, b) => a.date.localeCompare(b.date));
   const groups: { start: string; days: number; daily: (number | null)[]; total: number }[] = [];
@@ -208,7 +229,7 @@ export function describePond(calendar: readonly ContributionDay[]): Pond {
     summary += ` Busiest: ${lowerFirst(weekLabel(busiest))}, with ${lowerFirst(countLabel(weeks[busiest]!.total))}`;
     summary += outliers ? `; ${outliers === 1 ? 'it is' : `${outliers} weeks are`} off the scale and drawn in full bloom.` : '.';
   }
-  return { total, countLabel: countLabel(total), summary, weeks, busiest, scale };
+  return { total, countLabel: countLabel(total), summary, weeks, busiest, scale, key: keyFor(scale) };
 }
 
 /** Rows needed to lay out `weeks` lilies, filled left to right, top to bottom. */
