@@ -1,0 +1,83 @@
+exports[`pond snapshot 1`] = `
+{
+  "total": 1209,
+  "summary": "1,209 contributions on GitHub in the last year, drawn as a pond with one lily for each of 53 weeks. A quiet week is open water. Otherwise a lily grows with the week's share of 35 contributions (the busiest week), in four equal steps: a pad, a bud, an opening flower and a full bloom. Busiest: week of 22 Feb, with 35 contributions.",
+  "scale": {
+    "reference": 35,
+    "capped": false,
+    "bands": [
+      {
+        "from": 1,
+        "to": 8
+      },
+      {
+        "from": 9,
+        "to": 17
+      },
+      {
+        "from": 18,
+        "to": 26
+      },
+      {
+        "from": 27,
+        "to": 35
+      }
+    ]
+  },
+  "weeks": [
+    "2 Week of 7 Dec (4 days counted) · 15 contributions | -0.026 0.043 0.966 0.384 4.739 0.82 0.123",
+    "4 Week of 14 Dec · 31 contributions | 0.039 0.028 0.956 4.921 1.069 0.745 0.146",
+    "3 Week of 21 Dec · 18 contributions | 0.038 0.057 1.023 3.721 4.013 1.077 0.214",
+    "3 Week of 28 Dec · 18 contributions | -0.03 -0.024 1.022 1.31 4.143 0.825 0.54",
+    "3 Week of 4 Jan · 25 contributions | 0.03 -0.044 1.033 6.133 1.929 0.941 0.08",
+    "4 Week of 11 Jan · 29 contributions | 0.038 -0.053 0.995 1.802 4.405 0.775 0.594",
+    "3 Week of 18 Jan · 24 contributions | 0.012 -0.06 0.992 3.465 6.25 1.298 0.232",
+    "4 Week of 25 Jan · 28 contributions | 0.013 -0.06 1.032 3.9 6.007 0.809 0.411",
+    "2 Week of 1 Feb · 9 contributions | -0.036 0.019 1.026 0.042 1.701 1.078 0.356",
+    "2 Week of 8 Feb · 15 contributions | 0.02 -0.034 0.983 3.839 0.003 0.995 0.555",
+    "4 Week of 15 Feb · 31 contributions | -0.045 0.053 1.034 6.268 4.857 0.711 0.707",
+    "4 Week of 22 Feb · 35 contributions | 0.021 -0.034 1.005 0.956 4.607 1.292 0.745",
+    "4 Week of 1 Mar · 30 contributions | -0.014 -0.058 0.956 4.62 3.315 1.279 0.514",
+    "3 Week of 8 Mar · 25 contributions | -0.013 0.024 1.013 0.136 0.984 1.051 0.091",
+    "2 Week of 15 Mar · 9 contributions | 0.014 0.056 0.965 6.267 3.992 0.716 0.319",
+    "2 Week of 22 Mar · 12 contributions | -0.048 -0.041 1.011 5.511 1.021 0.977 0.151",
+    "4 Week of 29 Mar · 28 contributions | 0.06 -0.055 1.033 0.872 0.045 1.017 0.402",
+    "3 Week of 5 Apr · 23 contributions | 0.036 -0.027 0.961 0.451 1.192 1.082 0.261",
+    "4 Week of 12 Apr · 27 contributions | -0.052 -0.041 1.028 1.814 4.376 0.85 0.224",
+    "4 Week of 19 Apr · 31 contributions | -0.001 0.008 0.955 0.066 1.737 0.904 0.172",
+    "3 Week of 26 Apr · 18 contributions | -0.024 -0.022 0.98 0.491 1.253 1.211 0.315",
+    "3 Week of 3 May · 18 contributions | 0.024 0.004 1.032 1.787 5.401 0.83 0.626",
+    "3 Week of 10 May · 25 contributions | -0.054 0.041 1.009 2.573 5.361 1.176 0.352",
+    "4 Week of 17 May · 29 contributions | 0.018 0.037 0.993 1.694 3.116 1.157 0.795",
+    "3 Week of 24 May · 24 contributions | -0.028 0.049 0.991 0.392 0.578 1.152 0.433",
+    "4 Week of 31 May · 28 contributions | 0.007 -0.024 0.987 0.827 0.535 0.869 0.577",
+    "2 Week of 7 Jun · 9 contributions | 0.048 -0.059 1.041 1.819 0.309 0.944 0.605",
+    "2 Week of 14 Jun · 15 contributions | 0.048 0.039 1.039 5.321 4.195 1.159 0.151",
+    "4 Week of 21 Jun · 31 contributions | 0.025 0.059 0.984 1.782 0.75 1.278 0.437",
+    "4 Week of 28 Jun · 35 contributions | 0.029 -0.003 0.991 3.049 0.463 0.801 0.196",
+    "4 Week of 5 Jul · 30 contributions | -0.053 -0.029 1.049 5.805 1.917 0.98 0.344",
+    "3 Week of 12 Jul · 25 contributions | 0.009 0.003 1.019 2.646 1.061 1.28 0.683",
+    "2 Week of 19 Jul · 9 contributions | 0.014 0.019 1.018 5.771 3.348 1.253 0.408",
+    "2 Week of 26 Jul · 12 contributions | -0.011 -0.025 0.962 3.034 3.207 1.094 0.131",
+    "4 Week of 2 Aug · 28 contributions | -0.014 0.042 0.972 5.239 1.118 1.101 0.514",
+    "3 Week of 9 Aug · 23 contributions | -0.04 -0.059 0.955 4.632 2.258 0.954 0.658",
+    "4 Week of 16 Aug · 27 contributions | 0.053 0.004 1.034 0.603 1.457 1.254 0.146",
+    "4 Week of 23 Aug · 31 contributions | 0.015 0.005 1.008 1.339 5.212 0.977 0.693",
+    "3 Week of 30 Aug · 18 contributions | 0.05 -0.035 1.007 5.052 5.304 1.117 0.675",
+    "3 Week of 6 Sep · 18 contributions | -0.034 -0.052 1.028 3.075 6.28 0.714 0.218",
+    "3 Week of 13 Sep · 25 contributions | -0.002 -0.031 1.023 2.818 5.251 1.04 0.219",
+    "4 Week of 20 Sep · 29 contributions | -0.052 0.037 0.979 5.834 4.595 0.751 0.142",
+    "3 Week of 27 Sep · 24 contributions | 0.039 0.042 1.031 2.157 6.059 0.858 0.643",
+    "4 Week of 4 Oct · 28 contributions | -0.006 -0.023 0.977 4.979 2.541 1.279 0.734",
+    "2 Week of 11 Oct · 9 contributions | -0.045 -0.025 1.011 3.755 2.2 1.078 0.53",
+    "2 Week of 18 Oct · 15 contributions | -0.007 -0.003 1.034 4.85 0.138 0.82 0.413",
+    "4 Week of 25 Oct · 31 contributions | 0.023 0.01 1.009 3.198 5.014 1.221 0.301",
+    "4 Week of 1 Nov · 35 contributions | -0.025 -0.011 0.978 3.398 2.612 0.973 0.657",
+    "4 Week of 8 Nov · 30 contributions | -0.043 0.041 1.011 3.454 4.14 1.176 0.051",
+    "3 Week of 15 Nov · 25 contributions | -0.058 -0.036 1.003 5.892 5.565 0.99 0.123",
+    "2 Week of 22 Nov · 9 contributions | 0.05 -0.017 0.96 5.321 4.771 0.798 0.577",
+    "2 Week of 29 Nov · 12 contributions | -0.052 0.011 1 6.277 1.057 1.085 0.792",
+    "3 This week so far · 21 contributions | 0.012 0.009 0.988 0.363 2.57 1.056 0.632"
+  ]
+}
+`;

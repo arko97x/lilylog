@@ -1,0 +1,106 @@
+exports[`lily picture, level 1 1`] = `
+
+                              O
+                 O O =       = O O
+                O = - =       - - O O
+             O O = = -       : - = = O
+            O - = = - -     : - : = - O
+           O = - - : - -     - : : - - O
+            = = : - - - -   - : - - = = O
+           O = = : - - -   - - - : = = =
+          O - - - - - - . . - - - - - - O
+           O - - - - - - . . - - - - - - O
+          O = = : : - - - - - - : : = = O
+           O = = - - : - - - - - - - = O
+            O - - : : - : - - - : - - -
+             O = = : - : - : - - = = - O
+              O = = - : : - : - - = = O
+               O = - = = - = = - - O
+                  O = = = - = = O O
+                     O O O O O O
+
+`;
+
+exports[`lily picture, level 2 1`] = `
+
+                               O
+                O O =         = O O
+               O = - =       = - - O O
+            O O = = - =       - - = = O
+           O = = = : -       : - = = = O
+          O - - = = - -     : - : = - - O
+         O = = - - : - -     - : : - - = O
+          = = : : - - - - b - : - - : = = O
+         O = = : : - b b b b - - : : : = =
+        O - - - - - - b b B b b - - - - - O
+         O = - - - - - B B B b - - - - - = O
+        O = = = : : - b B b - - : : : = = O
+         O = = = - - : - - b - - - - = = O
+          O = - - : : - : - - - : - - - = O
+           O - = = : - : - : - - : = - - O
+            O = = : - : : - : - - = = = O
+             O = = - = : - : : - - = O O
+              O = - = = = - = = - - O
+               O O = = = - = = = O O
+                  O O O O O O O O
+
+`;
+
+exports[`lily picture, level 3 1`] = `
+
+                  O O           O O
+               O O =           = - O O
+            O O = - =         = - - = O
+           O = = = - =       : - - = = O
+          O = = = = - : ' '   - - = = = O O
+         O - = = : : -   p ' : - : : = - O O
+        O = - - ' ' - - ' p : - ' ' - - - O O
+       O = = = - ' p ' P p P - p ' - - = = O
+      O = = = : : - p p P P P p ' - : : = = O
+     O O = = : : : P P P P P p P P : : = = = O
+      O - - - ' ' p P P @ @ P P p p ' - - - O
+     O = = = ' ' p p P P @ @ P p p p ' - = = O
+      O = = = : : P P P P P p P P : : = = = O
+       O = = = : - ' p P p P p p - - : = = = O
+      O = = = - - ' p P P p P p p - - - = = O
+       O = - - : ' ' - : p ' - ' ' : - - - O
+        O - = = : : - : ' p : - - ' = = = O
+         O = = = = - : : ' : : - - = = = O
+          O O = = - = : = - = : - - = = O
+           O O = - = = = - = = = - - O O
+              O O = = = = - = = = O O
+                 O O O = - = = O O O
+                    O O O O O O
+
+`;
+
+exports[`lily picture, level 4 1`] = `
+
+                  O             O
+               O O O           O O O
+            O O - = =           = - O O
+           O = = - = \`         \` - - = O O
+        O O = = = - \` \`       \` - - = = O O
+       O O = = = = - w \` x   w \` - = = = = O
+      O - = = = : : \` w   x w w - : = = = - O
+     O = - \` \` \` : x w w x w w x x : \` \` - = O
+    O O = = \` w w x x w x X w x x \` w \` - = = O
+     O = = = : w w x x w X X x x w w \` : = = = O
+    O = = = : x \` w X % % % % X X w x x : = = O O
+   O = = = : : x x x % % @ @ % X x x x : = = = O
+    O - \` \` \` w w x % % @ @ @ % x w w w \` \` - - O
+   O = = \` \` w w X X % @ @ @ % % w w w w \` \` = O
+    O = = = : x x x % % @ @ % % X x x : : = = = O
+   O = = = : x x x w % % % % % w w x x = = = = O
+    O = = = : \` w w x X % % X x w w \` - = = = O
+     O = = - \` w w x X w x w X x \` w \` - - = O O
+      O - - \` \` : x x w x x w \` x : \` \` \` - O O
+     O O = \` = = : - w w x \` w \` x = = \` = O O
+        O = = = = - \` w : x \` w - - = = = O O
+         O = = = - \` \` = - : \` \` - - = = O O
+          O O = - = \` = = - = \` = - - = O
+           O O - = = = = - = = = = - O O
+              O O O = = = - = = O O O
+                 O O O O O O O O O
+
+`;

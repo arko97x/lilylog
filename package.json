@@ -1,0 +1,19 @@
+{
+  "name": "lilylog",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test 'src/**/*.test.ts'",
+    "test:update": "node --disable-warning=ExperimentalWarning --test --test-update-snapshots 'src/**/*.test.ts'",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^6.0.3"
+  }
+}

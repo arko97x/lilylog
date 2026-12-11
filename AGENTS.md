@@ -28,11 +28,18 @@ One dependency-free core turns a contribution calendar into the pond: weeks, gro
 | Terminal | `curl` returns a coloured still pond; later a zero-dependency `npx` command animates it | Braille characters (2×4 dots each) keep the dot lilies legible. |
 | Tests | Node's built-in test runner | Determinism, levels and output snapshots for the core. |
 
-Dependencies: runtime `astro`, `@astrojs/vercel`, `@resvg/resvg-js`; development `typescript`, `@astrojs/check`. Adding anything else needs a stated reason.
+Dependencies: runtime `astro`, `@astrojs/vercel`, `@resvg/resvg-js`; development `typescript`, `@astrojs/check`, `@types/node` (types for the tests' `node:test` and `node:assert`). Adding anything else needs a stated reason. TypeScript stays on 6.x until `@astrojs/check` accepts 7.
 
 Budgets: the page arrives with its pond data (no client fetch before drawing); under about 25 KB of gzipped JavaScript; the water font is subset to the glyphs it draws; device pixel ratio capped at 2; animation pauses offscreen and honours reduced motion; 9 columns, 7 in narrow containers.
 
 Build order: core → website and lookup → README image → share link, preview image and video → embed → terminal → desktop widget (a native widget shows a still pond refreshed a few times an hour; decide after the website exists).
+
+## The core
+
+The core lives in `src/core/`, with `index.ts` as its public surface. Lilies are in cell units centred on the lily, the water in surface pixels and milliseconds, and the sway in pixels and seconds. A week's placement comes from its position and the fixed seed, never its count. Its level is an amount, not a rank: the week's share of the year's scale in four equal steps (pad up to a quarter, bud up to half, opening up to three quarters, full bloom above). The scale is the busiest week, capped at the outlier threshold (the upper Tukey fence of log weekly counts, applied only with at least 8 active weeks); weeks beyond the cap bloom and are flagged `offScale`. Capping keeps the scale continuous: one more contribution moves it by at most one. The pond shows GitHub's contribution counts as GitHub dates them; it can't show what GitHub doesn't count. `Pond.scale` publishes each stage's range so renderers can print it, and every lily can be read back as its amount; tests hold this, and that a busier week is never a smaller lily. Weeks short of days are labelled as such, so ask for whole weeks (`wholeWeeks`). Accuracy comes before a fuller-looking pond: change the drawing, not the levels, to make a sparse year look better. Keep the order of the random draws in `describePond`: changing it moves every lily in every pond.
+
+- `npm test` runs the tests on Node 22.18 or later, which runs TypeScript directly. `npm run test:update` rewrites the snapshots; the lily snapshots are text pictures, so read their diff before accepting it.
+- `npm run check` type-checks. The core may import only its own files; a test enforces this.
 
 ## Working rules
 
