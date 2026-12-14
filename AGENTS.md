@@ -7,7 +7,7 @@ Lilylog turns a GitHub contribution year into an animated lily pond: a pondtribu
 Everything committed here is published, and stays published: history is cached and copied even after a commit is removed.
 
 - Never commit secrets: tokens, keys, passwords, cookies, private URLs. Runtime secrets live in the host's environment variables and in an untracked `.env.local`; `.env.example` lists variable names only.
-- Never commit personal details: email addresses, absolute local paths, machine or account names, or private notes. Use relative paths.
+- Never commit personal details: email addresses, absolute local paths, machine or account names, or private notes. Use relative paths. One deliberate exception: the contact address on the About page, which the maintainer chose to publish (split into parts in `about.astro` and joined by `scripts/email.ts`). Don't remove it, and don't add others.
 - Contributors may have private notes available locally. Never copy from them into this repository, and never refer to them here.
 - The pre-commit hook in `.githooks/` runs gitleaks and blocks absolute home-folder paths. Enable it once per clone: `git config core.hooksPath .githooks`. If a secret is ever committed, treat it as exposed and rotate it; deleting the commit is not enough.
 

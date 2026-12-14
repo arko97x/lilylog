@@ -7,6 +7,8 @@ import Prose from '../components/Prose.astro';
   <Prose title="About">
     <p>Lilylog grows a GitHub profile’s last year into a lily pond. It’s free, and its code is open under the MIT licence on <a href="https://github.com/arko97x/lilylog" target="_blank" rel="noopener" data-umami-event="source-open">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
     <p>It’s made by <a href="https://www.arccc.co" target="_blank" rel="noopener">Arko<span class="visually-hidden"> (opens in a new tab)</span></a>, assisted by Claude Code and OpenAI Codex. To support it, you can <a href="https://buymeacoffee.com/arccc_co" target="_blank" rel="noopener" data-umami-event="coffee-open">buy him a coffee<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
+    {/* The address is joined by scripts/email.ts, so it isn't written out here. Without scripts, it stays as text. */}
+    <p>He can be reached at <span class="email"><a class="email__link" data-email-user="arkopublic" data-email-domain="gmail.com" data-umami-event="email-copy">arkopublic[at]gmail[dot]com</a><span class="bubble email__tip" aria-hidden="true" data-email-tip><span class="bubble__window"><span class="bubble__text">Click to copy.</span></span></span><span class="visually-hidden" role="status" data-email-status></span></span>.</p>
 
     <h2>Credits</h2>
     <ul class="credits">
@@ -17,3 +19,14 @@ import Prose from '../components/Prose.astro';
     </ul>
   </Prose>
 </Base>
+
+<script>
+  import '../scripts/email.ts';
+</script>
+
+<style>
+  .email { position: relative; display: inline-block; }
+  .email__link:not([href]) { text-decoration: none; cursor: text; }
+  /* The pond page's copy-link bubble, in ink. */
+  .email__tip { z-index: 5; width: max-content; top: -6px; left: 50%; translate: var(--tip-shift, 0px) 0; --bubble-arrow: calc(-1 * var(--tip-shift, 0px)); --bubble-fill: var(--ink); --bubble-edge: var(--ink); }
+</style>
