@@ -3,7 +3,7 @@ import Button from './Button.astro';
 // Any public profile: a username, @name, or a pasted github.com link.
 interface Props { value?: string; error?: string; id?: string }
 const { value = '', error, id = 'profile' } = Astro.props;
-const hint = 'Any public GitHub profile';
+const hint = 'Type your GitHub username';
 ---
 <form class="lookup" action="/go" method="get" novalidate data-lookup>
   <label for={id}>Generate your <i>pondtribution</i> graph</label>
