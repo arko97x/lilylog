@@ -1,6 +1,6 @@
 # Lilylog
 
-Your GitHub year, in bloom.
+Your GitHub contribution graph, grown into a lily pond.
 
 Lilylog turns a GitHub profile's last year of contributions into an animated lily pond: a *pondtribution graph*. Each week is a lily. Quiet weeks are open water; busier weeks grow from a pad to a full bloom.
 

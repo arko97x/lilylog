@@ -19,7 +19,7 @@ const { title, description, image, imageAlt, flush = false } = Astro.props;
 const path = Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/';
 const origin = siteOrigin(Astro.site, Astro.url);
 const canonical = new URL(path, origin).href;
-const fullTitle = title === 'Lilylog' ? 'Lilylog · Your GitHub year, in bloom' : `${title} · Lilylog`;
+const fullTitle = title === 'Lilylog' ? 'Lilylog · Your GitHub contribution graph, grown into a lily pond' : `${title} · Lilylog`;
 const here = path;
 // Visits and button clicks, counted by a self-hosted Umami (cookieless). The ID isn't
 // a secret: it's in every page. Empty, nothing loads.
