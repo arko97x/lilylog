@@ -30,7 +30,8 @@ const years = ok?.years ? yearsToOffer(ok.years, year, on) : [];
 {problem || !pond ? (
   <Base title={problem?.title ?? 'No pond here'} description="Grow a GitHub profile’s contribution year into a lily pond.">
     <main id="main" class="wrap problem" data-rise-children>
-      <h1 class="display">{problem?.title}</h1>
+      {/* A sentence, so it ends like one; the tab title above it doesn't. */}
+      <h1 class="display">{problem?.title}.</h1>
       <p>{problem?.line}</p>
       <ProfileForm value={login ?? ''} id="again" />
     </main>
