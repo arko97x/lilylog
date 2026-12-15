@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysFrom, daysFromPage, halves, lookupFrom } from './github.ts';
+import { daysFrom, daysFromPage, halves, lookup, lookupFrom } from './github.ts';
+import { FRESH_KEEP } from './cache.ts';
 
 const calendar = (days: [string, number][]) => ({ contributionCalendar: { weeks: [{ contributionDays: days.map(([date, contributionCount]) => ({ date, contributionCount })) }] } });
 
@@ -45,4 +46,47 @@ test('reads a profile calendar only when its days add up to the total it states'
   assert.equal(daysFromPage(page([...days, ['2025-12-10', 'Something new on December 10th.']], '1,205'), '2025-12-07', '2026-12-10'), null);
   assert.equal(daysFromPage(page(days.slice(1), '1,205'), '2025-12-07', '2026-12-10'), null);
   assert.equal(daysFromPage('<html></html>', '2025-12-07', '2026-12-10'), null);
+});
+
+// lookup() with GitHub stood in for: counts the requests it would have sent.
+const stubGitHub = (t: import('node:test').TestContext, answer: () => Response) => {
+  const asked: string[] = [];
+  process.env.GITHUB_TOKEN = 'test-token';
+  t.mock.method(globalThis, 'fetch', async (input: string | URL) => {
+    const url = String(input);
+    asked.push(url);
+    return url.includes('graphql') ? answer() : new Response('', { status: 404 });
+  });
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-14T12:00:00Z') });
+  return asked;
+};
+const person = (login: string) => () => Response.json({ data: { owner: { __typename: 'User' }, user: { login, name: null, first: calendar([['2026-01-01', 4]]), second: calendar([]) } } });
+
+test('reuses a recent answer, and a fresh ask only a very recent one', async t => {
+  const asked = stubGitHub(t, person('reuse'));
+  const first = await lookup('reuse');
+  assert.equal(first.ok, true);
+  assert.equal(first.fetched, Date.parse('2026-12-14T12:00:00Z'));
+  const sent = asked.length;
+  t.mock.timers.tick(61_000);
+  const again = await lookup('reuse');
+  assert.equal(asked.length, sent, 'a five-minute-old answer is reused');
+  assert.equal(again.fetched, first.fetched, 'and says when it came from GitHub');
+  const fresh = await lookup('reuse', { keep: FRESH_KEEP });
+  assert.ok(asked.length > sent, 'a fresh ask goes back to GitHub');
+  assert.equal(fresh.fetched, first.fetched + 61_000);
+});
+
+test('holds a failure back for half a minute, then asks again', async t => {
+  const asked = stubGitHub(t, () => new Response('', { status: 502 }));
+  assert.deepEqual(await lookup('failing'), { ok: false, reason: 'unavailable', fetched: Date.parse('2026-12-14T12:00:00Z') });
+  const sent = asked.length;
+  t.mock.timers.tick(29_000);
+  await lookup('failing');
+  assert.equal(asked.length, sent, 'GitHub isn’t asked again straight away');
+  t.mock.timers.tick(2_000);
+  await lookup('failing');
+  assert.ok(asked.length > sent);
 });

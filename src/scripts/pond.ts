@@ -2,6 +2,7 @@
 // dot lilies, their entrance, week labels and stones dropped by a tap.
 // Animation pauses offscreen and in hidden tabs; reduced motion gets a still frame.
 import { LEGEND_SHAPE, PAD_CLEARANCE, PAD_RADIUS, STONE_LIFETIME, WATER_FPS, breaths, lilyDots, waterAt, type Level, type Ripple } from '../core/index.ts';
+import { cellHtml, type PondView } from '../render/pond-html.ts';
 import { paintDots, prepare } from './paint.ts';
 import { drawWater, waterSurface, type Surface } from './water.ts';
 
@@ -17,14 +18,25 @@ function drawLily(holder: HTMLElement, level: Level, size: number) {
   if (bloomContext) paintDots(bloomContext, lily.bloom, size, size / 2, size / 2, true);
 }
 
+export type GrownPond = {
+  /** Redraws the pond for newer counts: only the weeks that changed regrow. `label` names the water, as in pondHtml. */
+  update(view: PondView, label?: string): void;
+};
+
+// A cell shows the same lily when its level, label and size match; where it
+// sits comes from its position, so that never changes.
+const sameCell = (a: HTMLElement, b: HTMLElement) => a.dataset.level === b.dataset.level && a.dataset.label === b.dataset.label
+  && a.style.getPropertyValue('--size') === b.style.getPropertyValue('--size');
+
 /** Draws the pond in a `.pond` figure rendered by render/pond-html.ts. */
-export function growPond(figure: HTMLElement) {
+export function growPond(figure: HTMLElement): GrownPond {
   const water = figure.querySelector<HTMLElement>('.pond__water')!;
   const canvas = water.querySelector('canvas')!;
   const context = canvas.getContext('2d', { alpha: false })!;
   const tip = figure.querySelector<HTMLElement>('.pond__tip')!;
   const tipText = tip.querySelector<HTMLElement>('.bubble__text')!;
-  const cells = [...water.querySelectorAll<HTMLElement>('.pond__cell')];
+  const list = water.querySelector<HTMLElement>('.pond__lilies')!;
+  let cells = [...list.querySelectorAll<HTMLElement>('.pond__cell')];
 
   figure.querySelectorAll<HTMLCanvasElement>('.pond__key-lily').forEach(key => {
     const ctx = prepare(key, 22);
@@ -40,6 +52,7 @@ export function growPond(figure: HTMLElement) {
   const taps: Ripple[] = [];
   let clock = Math.random() * 300_000; // each visit starts somewhere different in the currents
   let previous = 0, lastDraw = 0, frame = 0, visible = false, entered = false;
+  let settled = 0; // when the entrance ends (performance.now() time)
 
   const draw = () => {
     if (!surface || !width || !height) return;
@@ -94,11 +107,10 @@ export function growPond(figure: HTMLElement) {
   };
 
   // Lilies surface in date order, pads first, then their flowers open.
-  const enter = () => {
-    entered = true;
+  const grow = (growing: HTMLElement[]) => {
     let order = 0;
     const now = performance.now();
-    for (const cell of cells) {
+    for (const cell of growing) {
       const lily = cell.querySelector<HTMLElement>('.pond__lily');
       if (!lily) continue;
       drawLily(lily, Number(cell.dataset.level) as Level, cell.offsetWidth);
@@ -108,9 +120,12 @@ export function growPond(figure: HTMLElement) {
       if (reduced.matches) continue;
       lily.animate([{ opacity: 0, scale: .55 }, { opacity: 1, scale: 1 }], { duration: 520, delay: order * 16, easing: EASE, fill: 'backwards' });
       lily.querySelector('.pond__bloom')?.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1 }], { duration: 480, delay: 520 + order * 12, easing: EASE, fill: 'backwards' });
+      settled = Math.max(settled, now + 520 + order * 16, now + 1000 + order * 12);
       order++;
     }
+    draw();
   };
+  const enter = () => { entered = true; grow(cells); };
 
   new ResizeObserver(place).observe(water);
   new IntersectionObserver(([entry]) => {
@@ -183,5 +198,47 @@ export function growPond(figure: HTMLElement) {
       ], { duration: 1600, delay: distance * 1.6, easing: 'cubic-bezier(.3, .6, .4, 1)', composite: 'add' });
     }
   });
+
+
+  // Newer counts: the cells that changed are replaced and regrow, the rest stay as
+  // they are. Before the entrance, the entrance shows the new pond; during it, the
+  // update waits for it to finish, so no lily is swapped while it's still growing.
+  let waiting = 0;
+  const update = (view: PondView, label = view.summary) => {
+    clearTimeout(waiting);
+    const wait = entered ? settled - performance.now() : 0;
+    if (wait > 0) { waiting = window.setTimeout(() => update(view, label), wait + 50); return; }
+    water.setAttribute('aria-label', label);
+    const count = figure.querySelector('.pond__count');
+    if (count) count.textContent = view.countLabel;
+    figure.querySelectorAll<HTMLElement>('.pond__key > li').forEach((item, level) => {
+      const range = view.ranges[level] ?? null;
+      item.classList.toggle('is-empty', range === null);
+      const text = item.querySelector('.pond__range');
+      if (text) text.textContent = range ?? '–';
+    });
+    const template = document.createElement('template');
+    template.innerHTML = view.weeks.map(cellHtml).join('');
+    const next = [...template.content.children] as HTMLElement[];
+    let changed: HTMLElement[];
+    if (next.length !== cells.length) {
+      list.replaceChildren(...next);
+      changed = next;
+    } else {
+      changed = [];
+      next.forEach((cell, i) => {
+        if (sameCell(cells[i]!, cell)) return;
+        cells[i]!.replaceWith(cell);
+        changed.push(cell);
+      });
+    }
+    if (!changed.length) return;
+    cells = [...list.querySelectorAll<HTMLElement>('.pond__cell')];
+    if (shown && !shown.isConnected) hide();
+    place();
+    if (entered) grow(changed);
+  };
+
+  return { update };
 }
 

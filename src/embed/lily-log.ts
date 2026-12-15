@@ -3,9 +3,11 @@
 // to draw, from /{user}.json and draws it exactly as the pond page does: the same
 // markup, styles and script, inside a shadow root so neither page's styles leak
 // into the other. It fills its container's width; text takes the page's font and
-// colour, while the water keeps its own.
+// colour, while the water keeps its own. Once drawn, it keeps itself current
+// (scripts/fresh.ts), as the pond page does.
 import { pondHtml, type PondView } from '../render/pond-html.ts';
-import { growPond } from '../scripts/pond.ts';
+import { growPond, type GrownPond } from '../scripts/pond.ts';
+import { keepFresh } from '../scripts/fresh.ts';
 
 /** styles/pond.css, inlined at bundle time. */
 declare const __POND_CSS__: string;
@@ -57,18 +59,43 @@ const PROBLEMS: Record<string, (user: string) => string> = {
   organisation: user => `Lilylog: ${user} is an organisation; only people have contribution years.`,
 };
 
+const label = (view: PondView) => `${view.login}’s pondtribution graph. ${view.summary}`;
+
 class LilyLog extends HTMLElement {
   static observedAttributes = ['user'];
   #root = this.attachShadow({ mode: 'open' });
   #drawn = '';
+  #pond: { grown: GrownPond; view: PondView } | null = null;
+  #stop: (() => void) | null = null;
 
-  connectedCallback() { this.#render(); }
+  connectedCallback() {
+    // Moved within a page: the pond is still drawn, so only the checking resumes.
+    if (this.#pond && this.#drawn === this.#user()) this.#watch();
+    else this.#render();
+  }
+  disconnectedCallback() { this.#stop?.(); this.#stop = null; }
   attributeChangedCallback() { if (this.isConnected) this.#render(); }
 
+  #user() { return (this.getAttribute('user') ?? '').trim().replace(/^@/, ''); }
+
+  #watch() {
+    this.#stop?.();
+    const pond = this.#pond;
+    if (!pond || pond.view.fetched === undefined) { this.#stop = null; return; }
+    this.#stop = keepFresh(pond.view.login, { fetched: pond.view.fetched, source: pond.view.source }, view => {
+      if (this.#pond !== pond) return;
+      pond.view = view;
+      pond.grown.update(view, label(view));
+    }, ORIGIN);
+  }
+
   async #render() {
-    const user = (this.getAttribute('user') ?? '').trim().replace(/^@/, '');
+    const user = this.#user();
     if (user === this.#drawn) return;
     this.#drawn = user;
+    this.#stop?.();
+    this.#stop = null;
+    this.#pond = null;
     const waiting = (text = '') => {
       this.#root.innerHTML = `<style>${STYLE}</style><div class="waiting${text ? ' is-problem' : ''}" role="status"></div>`;
       this.#root.querySelector('.waiting')!.textContent = text;
@@ -81,8 +108,9 @@ class LilyLog extends HTMLElement {
     if ('error' in result) { waiting((PROBLEMS[result.error] ?? (() => 'Lilylog: GitHub isn’t answering; try again soon.'))(user)); return; }
     const page = `${ORIGIN}/${result.login}`;
     const note = ` · <a href="${page}" target="_blank" rel="noopener">Lilylog<span class="pond__hidden"> (opens in a new tab)</span></a>`;
-    this.#root.innerHTML = `<style>${STYLE}</style><figure class="pond">${pondHtml(result, { label: `${result.login}’s pondtribution graph. ${result.summary}`, note })}</figure>`;
-    growPond(this.#root.querySelector<HTMLElement>('.pond')!);
+    this.#root.innerHTML = `<style>${STYLE}</style><figure class="pond">${pondHtml(result, { label: label(result), note })}</figure>`;
+    this.#pond = { grown: growPond(this.#root.querySelector<HTMLElement>('.pond')!), view: result };
+    if (this.isConnected) this.#watch();
   }
 }
 

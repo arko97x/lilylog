@@ -8,6 +8,7 @@ import { pictureSize } from '../render/svg.ts';
 import { embedSnippet, readmeSnippet, siteOrigin } from '../lib/snippets.ts';
 import Button from '../components/Button.astro';
 import { describePond } from '../core/index.ts';
+import { pondCaption } from '../render/pond-html.ts';
 import { lookup } from '../lib/github.ts';
 import { usernameFrom } from '../lib/username.ts';
 import { setCache } from '../lib/cache.ts';
@@ -37,7 +38,7 @@ const origin = siteOrigin(Astro.site, Astro.url);
 const page = `${origin}/${name}`;
 const readme = readmeSnippet(origin, name);
 const embed = embedSnippet(origin, name);
-const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last year` : '';
+const caption = pond ? pondCaption({ login: name, countLabel: pond.countLabel }) : '';
 ---
 
 {problem || !pond ? (
@@ -73,7 +74,7 @@ const caption = pond ? `${name} · ${pond.countLabel.toLowerCase()} in the last 
           <span class="visually-hidden" role="status" data-copy-status></span>
         </div>
       </header>
-      <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} /></div>
+      <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} fetched={ok?.fetched} source={ok?.source} /></div>
       <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} caption={caption} picture={pictureSize(pond.weeks.length)} /></div>
     </main>
   </Base>

@@ -1,6 +1,7 @@
 // The pond page's exports: tabs between them, copy a snippet or the page's
 // link, and make a picture or video in the chosen size.
 import { FORMATS, mediaSize } from '../render/formats.ts';
+import { pondCaption, type PondView } from '../render/pond-html.ts';
 import { pondPicture, recordPond, recordingType, type Recording } from './media.ts';
 import { track } from './track.ts';
 
@@ -227,6 +228,11 @@ if (media && data) {
       lock(false);
     }
   };
+  // A pond that catches up to newer counts (scripts/fresh.ts) re-signs what's made from it.
+  document.addEventListener('pond-update', event => {
+    const view = (event as CustomEvent<PondView>).detail;
+    if (view?.login && view.countLabel) media.dataset.caption = pondCaption(view);
+  });
   go.addEventListener('click', event => { event.preventDefault(); run(); });
   // Without its href the link no longer answers Enter on its own; as a button it answers Space too.
   go.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); run(); } });

@@ -13,36 +13,54 @@ export type PondView = {
   /** Each stage's weekly range, open water first; null where no whole number falls in a step. */
   ranges: (string | null)[];
   weeks: { level: Level; offScale: boolean; label: string; placement: Placement }[];
+  /** When GitHub gave these counts (milliseconds since 1970, server time), and from where. */
+  fetched?: number;
+  source?: 'profile' | 'api';
 };
 
 const STAGES = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'];
 const LEVELS: Level[] = [0, 1, 2, 3, 4];
 
-export function pondView(pond: Pond, login: string): PondView {
+export function pondView(pond: Pond, login: string, from: { fetched?: number; source?: 'profile' | 'api' } = {}): PondView {
   return {
     login,
     countLabel: pond.countLabel,
     summary: pond.summary,
     ranges: LEVELS.map(level => rangeFor(pond.scale, level)),
     weeks: pond.weeks.map(({ level, offScale, label, placement }) => ({ level, offScale, label, placement })),
+    ...(from.fetched === undefined ? {} : { fetched: from.fetched }),
+    ...(from.source === undefined ? {} : { source: from.source }),
   };
 }
 
+/** What the pond page's video and pictures redraw (scripts/media.ts). */
+export const recordingData = (view: PondView) => ({
+  login: view.login,
+  key: view.ranges.slice(1),
+  weeks: view.weeks.map(({ level, offScale, placement }) => ({ level, offScale, placement })),
+});
+
+/** The line under a downloaded picture or video. */
+export const pondCaption = (view: Pick<PondView, 'login' | 'countLabel'>) => `${view.login} · ${view.countLabel.toLowerCase()} in the last year`;
+
 const escape = (text: string) => text.replace(/[&<>"']/g, c => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": '#39' }[c]};`);
+
+/** One week's cell: where its lily sits comes from its position, never its count. */
+export function cellHtml(week: PondView['weeks'][number], i: number) {
+  const p = week.placement;
+  const style = `--jx:${(p.dx * 100).toFixed(1)}%;--jy:${(p.dy * 100).toFixed(1)}%;--size:${(p.scale * (week.offScale ? OFF_SCALE_SIZE : 1)).toFixed(2)};--amp:${p.amp.toFixed(2)};--lag:${p.lag.toFixed(2)}s`;
+  const lily = week.level > 0
+    ? `<div class="pond__lily" data-notch="${p.notch.toFixed(3)}" data-phase="${p.phase.toFixed(3)}" data-seed="${i}"><canvas class="pond__pad"></canvas>${week.level > 1 ? '<canvas class="pond__bloom"></canvas>' : ''}</div>`
+    : '';
+  return `<li class="pond__cell" data-level="${week.level}" data-label="${escape(week.label)}" style="${style}">${lily}</li>`;
+}
 
 /**
  * The inside of a `<figure class="pond">`. `label` is the water's accessible
  * name (the summary by default); `note` is trusted HTML added to the caption line.
  */
 export function pondHtml(view: PondView, options: { label?: string; note?: string } = {}) {
-  const cells = view.weeks.map((week, i) => {
-    const p = week.placement;
-    const style = `--jx:${(p.dx * 100).toFixed(1)}%;--jy:${(p.dy * 100).toFixed(1)}%;--size:${(p.scale * (week.offScale ? OFF_SCALE_SIZE : 1)).toFixed(2)};--amp:${p.amp.toFixed(2)};--lag:${p.lag.toFixed(2)}s`;
-    const lily = week.level > 0
-      ? `<div class="pond__lily" data-notch="${p.notch.toFixed(3)}" data-phase="${p.phase.toFixed(3)}" data-seed="${i}"><canvas class="pond__pad"></canvas>${week.level > 1 ? '<canvas class="pond__bloom"></canvas>' : ''}</div>`
-      : '';
-    return `<li class="pond__cell" data-level="${week.level}" data-label="${escape(week.label)}" style="${style}">${lily}</li>`;
-  }).join('');
+  const cells = view.weeks.map(cellHtml).join('');
   const key = LEVELS.map(level => {
     const range = view.ranges[level] ?? null;
     const mark = level === 0

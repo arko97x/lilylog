@@ -19,7 +19,7 @@ Every address below takes a GitHub username in place of \`${NAME}\`. An unknown 
 - The scale is the person's own, printed under every pond, so any lily reads back as a number. To compare people, compare the totals.
 - With at least eight active weeks, the scale stops at Tukey's outlier fence on the logarithm of weekly counts. Weeks past it bloom, drawn a little larger, and the key's last step reads "or more".
 - Counts are exactly what GitHub counts on the profile, dated as GitHub dates them. Private contributions appear only if the profile shows them, and only as numbers.
-- A pond is remade about once an hour. GitHub can take up to a day to count some contributions.
+- A pond page or embed shows the last pond made, then checks for newer counts and again every 15 minutes while open. The README image and picture are remade about once an hour. GitHub can take up to a day to count some contributions.
 
 ## Putting a pond somewhere
 

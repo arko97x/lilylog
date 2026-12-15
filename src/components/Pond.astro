@@ -3,21 +3,37 @@
 // week, oldest first, reading left to right. The scale is printed underneath, so
 // every lily can be read back as its amount. The markup and styles are shared
 // with the <lily-log> embed (render/pond-html.ts, styles/pond.css).
-import { rangeFor, type Level, type Pond } from '../core/index.ts';
-import { pondHtml, pondView } from '../render/pond-html.ts';
+// Given when its counts were fetched, the pond keeps itself current (scripts/fresh.ts).
+import type { Pond } from '../core/index.ts';
+import { pondHtml, pondView, recordingData } from '../render/pond-html.ts';
 
-interface Props { pond: Pond; login: string }
-const { pond, login } = Astro.props;
+interface Props { pond: Pond; login: string; fetched?: number; source?: 'profile' | 'api' }
+const { pond, login, fetched, source } = Astro.props;
+const view = pondView(pond, login);
 // What the video recorder needs to redraw the pond on its own canvas.
-const recording = JSON.stringify({ login, key: ([1, 2, 3, 4] as Level[]).map(level => rangeFor(pond.scale, level)), weeks: pond.weeks.map(({ level, offScale, placement }) => ({ level, offScale, placement })) });
+const recording = JSON.stringify(recordingData(view));
 ---
 
-<figure class="pond" data-pond>
-  <Fragment set:html={pondHtml(pondView(pond, login))} />
+<figure class="pond" data-pond data-live={fetched === undefined ? undefined : login} data-fetched={fetched} data-source={source}>
+  <Fragment set:html={pondHtml(view)} />
   <script type="application/json" data-pond-data set:html={recording} />
 </figure>
 
 <script>
   import { growPond } from '../scripts/pond.ts';
-  document.querySelectorAll<HTMLElement>('[data-pond]').forEach(growPond);
+  import { keepFresh } from '../scripts/fresh.ts';
+  import { recordingData } from '../render/pond-html.ts';
+
+  document.querySelectorAll<HTMLElement>('[data-pond]').forEach(figure => {
+    const pond = growPond(figure);
+    const login = figure.dataset.live;
+    if (!login) return;
+    keepFresh(login, { fetched: Number(figure.dataset.fetched), source: figure.dataset.source }, view => {
+      pond.update(view);
+      const data = figure.querySelector('[data-pond-data]');
+      if (data) data.textContent = JSON.stringify(recordingData(view));
+      // For the rest of the page, such as the caption under downloaded pictures.
+      figure.dispatchEvent(new CustomEvent('pond-update', { bubbles: true, detail: view }));
+    });
+  });
 </script>

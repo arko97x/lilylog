@@ -14,6 +14,8 @@ export type Profile = { login: string; name: string | null };
 export type Lookup =
   | { ok: true; profile: Profile; days: ContributionDay[]; source: 'profile' | 'api' }
   | { ok: false; reason: 'not-found' | 'organisation' | 'rate-limited' | 'unavailable' };
+/** A lookup and when its answer came from GitHub (milliseconds since 1970, server time). */
+export type Fetched = Lookup & { fetched: number };
 
 const ENDPOINT = 'https://api.github.com/graphql';
 const PAGE = 'https://github.com/users/';
@@ -102,19 +104,22 @@ export function daysFromPage(html: string, from: string, to: string): Contributi
   return [...days].filter(([date]) => date >= from && date <= to).sort(([a], [b]) => a.localeCompare(b)).map(([date, count]) => ({ date, count }));
 }
 
-const token = () => process.env.GITHUB_TOKEN || import.meta.env.GITHUB_TOKEN;
+const token = () => process.env.GITHUB_TOKEN || import.meta.env?.GITHUB_TOKEN;
 
 // For working on the site without a token: a saved calendar, used for any name.
-function fixture(login: string, from: string, to: string): Lookup | null {
-  const path = import.meta.env.DEV ? process.env.LILYLOG_CALENDAR_FIXTURE || import.meta.env.LILYLOG_CALENDAR_FIXTURE : undefined;
+function fixture(login: string, from: string, to: string): Fetched | null {
+  const path = import.meta.env?.DEV ? process.env.LILYLOG_CALENDAR_FIXTURE || import.meta.env.LILYLOG_CALENDAR_FIXTURE : undefined;
   if (!path) return null;
   const saved = JSON.parse(readFileSync(path, 'utf8')) as { days: ContributionDay[] };
-  return { ok: true, profile: { login, name: null }, days: saved.days.filter(day => day.date >= from && day.date <= to), source: 'profile' };
+  return { ok: true, profile: { login, name: null }, days: saved.days.filter(day => day.date >= from && day.date <= to), source: 'profile', fetched: Date.now() };
 }
 
 // A warm function keeps recent answers for a few minutes; the CDN does the rest.
-const recent = new Map<string, { at: number; lookup: Lookup }>();
+// A failure is kept for half a minute, so a busy pond can't send a stream of
+// requests to GitHub while it's down or while the token's hourly limit is spent.
+const recent = new Map<string, Fetched>();
 const KEEP = 5 * 60_000;
+const KEEP_FAILURE = 30_000;
 
 async function fromApi(login: string, today: string): Promise<Lookup> {
   const secret = token();
@@ -146,14 +151,19 @@ async function fromPage(login: string, from: string, to: string): Promise<Contri
   }
 }
 
-/** The calendar for `login`: 52 whole weeks and this week so far, as its profile shows them. */
-export async function lookup(login: string, today = iso(Date.now())): Promise<Lookup> {
+const settled = (result: Lookup) => result.ok || result.reason === 'not-found' || result.reason === 'organisation';
+
+/**
+ * The calendar for `login`: 52 whole weeks and this week so far, as its profile
+ * shows them. `keep` is the oldest answer, in milliseconds, this may reuse.
+ */
+export async function lookup(login: string, { keep = KEEP, today = iso(Date.now()) } = {}): Promise<Fetched> {
   const { from, to } = wholeWeeks(today);
   const saved = fixture(login, from, to);
   if (saved) return saved;
   const key = `${login.toLowerCase()} ${today}`;
   const hit = recent.get(key);
-  if (hit && Date.now() - hit.at < KEEP) return hit.lookup;
+  if (hit && Date.now() - hit.fetched < (settled(hit) ? keep : Math.min(keep, KEEP_FAILURE))) return hit;
   // Both asked at once, so the fallback costs no extra wait.
   const [api, page] = await Promise.all([fromApi(login, today), fromPage(login, from, to)]);
   let result: Lookup = api;
@@ -161,9 +171,9 @@ export async function lookup(login: string, today = iso(Date.now())): Promise<Lo
   else if (api.ok) console.warn(`Lilylog: ${login}'s profile calendar didn't add up; used the API`);
   // With the API down, a calendar that adds up still makes a pond.
   else if ((api.reason === 'unavailable' || api.reason === 'rate-limited') && page) result = { ok: true, profile: { login, name: null }, days: page, source: 'profile' };
-  if (result.ok || result.reason === 'not-found' || result.reason === 'organisation') {
-    recent.set(key, { at: Date.now(), lookup: result });
-    if (recent.size > 500) recent.delete(recent.keys().next().value!);
-  }
-  return result;
+  const fetched: Fetched = { ...result, fetched: Date.now() };
+  recent.delete(key); // re-added last, so the oldest answers go first
+  recent.set(key, fetched);
+  if (recent.size > 500) recent.delete(recent.keys().next().value!);
+  return fetched;
 }
