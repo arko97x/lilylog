@@ -99,9 +99,19 @@ const analytics = import.meta.env.PROD && UMAMI_WEBSITE_ID ? UMAMI_WEBSITE_ID : 
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header wrap">
       <Logo />
-      <nav aria-label="Site">
-        <a href="/how-it-works" aria-current={here === '/how-it-works' ? 'page' : undefined}>How it works</a>
-        <a href="/about" aria-current={here === '/about' ? 'page' : undefined}>About</a>
+      <nav class="site-nav" aria-label="Site">
+        {/* On phones these move into a menu (scripts/menu.ts); without scripts they stay in the header. */}
+        <div class="site-nav__links" id="site-menu">
+          <a href="/how-it-works" aria-current={here === '/how-it-works' ? 'page' : undefined}>How it works</a>
+          <a href="/about" aria-current={here === '/about' ? 'page' : undefined}>About</a>
+        </div>
+        {/* Product Hunt's own badge, with its live upvote count. */}
+        <a class="ph-badge" href="https://www.producthunt.com/products/lilylog?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-lilylog" target="_blank" rel="noopener noreferrer" data-umami-event="producthunt-open"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1360839&theme=light&t=1797315572967" alt="Lilylog on Product Hunt" width="250" height="54" decoding="async" referrerpolicy="no-referrer" /><span class="visually-hidden"> (opens in a new tab)</span></a>
+        {/* Lucide's menu, turning into its x while the menu is open. */}
+        <button class="button button--ghost button--sm button--icon site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-toggle>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="site-nav__bar site-nav__bar--top" d="M4 6h16" /><path class="site-nav__bar site-nav__bar--mid" d="M4 12h16" /><path class="site-nav__bar site-nav__bar--bottom" d="M4 18h16" /></svg>
+          <span class="visually-hidden">Menu</span>
+        </button>
       </nav>
     </header>
     <slot />
@@ -118,6 +128,7 @@ const analytics = import.meta.env.PROD && UMAMI_WEBSITE_ID ? UMAMI_WEBSITE_ID : 
     </footer>
     <script>
       import '../scripts/rise.ts';
+      import '../scripts/menu.ts';
     </script>
   </body>
 </html>
@@ -125,15 +136,47 @@ const analytics = import.meta.env.PROD && UMAMI_WEBSITE_ID ? UMAMI_WEBSITE_ID : 
 <style>
   .skip { position: absolute; left: 12px; top: -64px; z-index: 10; padding: 8px 14px; border-radius: 2px; background: var(--ink); color: #fbfcfa; text-decoration: none; transition: top var(--quick) var(--ease); }
   .skip:focus { top: 12px; }
-  .site-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; }
-  .site-header nav { display: flex; gap: 24px; font-size: 1rem; }
-  .site-header nav a { text-decoration: none; color: var(--ink-2); white-space: nowrap; }
-  .site-header nav a:hover, .site-header nav a[aria-current] { color: var(--ink); }
-  .site-header nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--line-strong); }
+  .site-header { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; }
+  .site-nav, .site-nav__links { display: flex; align-items: center; gap: 24px; font-size: 1rem; }
+  .site-nav__links a { text-decoration: none; color: var(--ink-2); white-space: nowrap; }
+  .site-nav__links a:hover, .site-nav__links a[aria-current] { color: var(--ink); }
+  .site-nav__links a[aria-current] { text-decoration: underline; text-decoration-color: var(--line-strong); }
+  .ph-badge { display: block; flex: none; border-radius: 10px; }
+  .ph-badge img { display: block; width: auto; height: 40px; }
+  .ph-badge:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .site-nav__toggle { display: none; }
+
+  /* Phones: the badge stays; the pages move into a menu under a button. */
+  @media (max-width: 640px) {
+    :global(html.js) .site-nav { gap: 8px; }
+    :global(html.js) .site-nav__toggle { display: inline-flex; margin-right: -8px; }
+    :global(html.js) .ph-badge img { height: 32px; }
+    :global(html.js) .site-nav__links {
+      position: absolute; top: calc(100% - 8px); right: var(--gutter); min-width: 200px;
+      flex-direction: column; align-items: stretch; gap: 0; padding: 6px;
+      border-radius: 2px; background: var(--surface);
+      box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(23 32 28 / .04), 0 8px 24px -12px rgb(23 32 28 / .16);
+      visibility: hidden; opacity: 0; translate: 0 -4px; transform-origin: top right;
+      transition: opacity var(--quick) ease, translate var(--quick) var(--ease), visibility 0s var(--quick);
+    }
+    :global(html.js) .site-nav__links.is-open { visibility: visible; opacity: 1; translate: 0 0; transition-delay: 0s; }
+    :global(html.js) .site-nav__links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 2px; }
+    :global(html.js) .site-nav__links a:hover, :global(html.js) .site-nav__links a:focus-visible { background: var(--raised); }
+    /* Without scripts there's no menu: the badge steps aside for the pages. */
+    :global(html:not(.js)) .ph-badge { display: none; }
+  }
+  /* The narrowest phones keep the lily and drop the word beside it. */
+  @media (max-width: 359px) { :global(html.js) .site-header :global(.brand__name) { display: none; } }
+  .site-nav__bar { transition: translate 200ms var(--ease), rotate 200ms var(--ease), opacity 120ms ease; transform-box: fill-box; transform-origin: center; }
+  [aria-expanded='true'] .site-nav__bar--top { translate: 0 6px; rotate: 45deg; }
+  [aria-expanded='true'] .site-nav__bar--mid { opacity: 0; }
+  [aria-expanded='true'] .site-nav__bar--bottom { translate: 0 -6px; rotate: -45deg; }
+  @media (prefers-reduced-motion: reduce) { .site-nav__bar, .site-nav__links { transition: none !important; } }
 
   .site-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; padding-block: 32px 40px; margin-top: 96px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 1rem; }
   .site-footer--flush { margin-top: 0; border-top: 0; }
   .site-footer ul { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .site-footer a { color: var(--ink-2); }
-  @media (max-width: 560px) { .site-header nav { gap: 16px; } .site-footer { flex-direction: column; } }
+  @media (max-width: 560px) { .site-footer { flex-direction: column; } }
+  @media (max-width: 640px) { :global(html:not(.js)) .site-nav__links { gap: 16px; } }
 </style>
