@@ -227,8 +227,21 @@ describe('summary', () => {
     assert.doesNotMatch(pond.summary, /Busiest/);
   });
 
+  test('a past year says so, and its last short week is its final days', () => {
+    const year: ContributionDay[] = Array.from({ length: 366 }, (_, i) => ({ date: new Date(Date.UTC(2024, 0, 1) + i * 86_400_000).toISOString().slice(0, 10), count: i % 3 }));
+    const past = describePond(year, { span: '2024', ongoing: false });
+    assert.equal(past.span, '2024');
+    assert.match(past.summary, /^366 contributions on GitHub in 2024, /);
+    assert.equal(past.weeks[0]!.label.split(' · ')[0], 'Week of 31 Dec (6 days counted)');
+    assert.equal(past.weeks.at(-1)!.label.split(' · ')[0], 'Week of 29 Dec (3 days counted)');
+    assert.equal(describePond(year, { span: '2024' }).weeks.at(-1)!.label.split(' · ')[0], 'This week so far');
+    // Only the words change: the same days give the same pond.
+    assert.deepEqual(past.weeks.map(week => [week.level, week.placement]), describePond(year).weeks.map(week => [week.level, week.placement]));
+  });
+
   test('survives an empty calendar', () => {
     assert.deepEqual(describePond([]), {
+      span: 'the last year',
       total: 0,
       countLabel: 'No contributions',
       summary: 'No contributions on GitHub in the last year.',

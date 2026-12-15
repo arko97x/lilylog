@@ -16,6 +16,9 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
     <h2>One lily for each week</h2>
     <p>The pond reads like a page: the oldest week at the top left, this week at the bottom right. It covers 52 whole weeks, Sunday to Saturday, plus this week so far. A week with no contributions is open water.</p>
 
+    <h2>Earlier years</h2>
+    <p>The words after a pond’s count choose an earlier year, back to the first one GitHub lists for the profile. This year joins them once it’s over; until then, the last year covers it. A year’s pond covers 1 January to 31 December, as the profile shows it when that year is chosen, so its first and last lilies can be short of days, and their labels say so. Each year is scaled to its own busiest week, so a full bloom in one year and in another can mean different counts; the key under each pond gives its numbers.</p>
+
     <h2>How far a lily grows</h2>
     <p>A lily grows with its week’s share of your busiest week, in four equal steps. Every pond prints its scale underneath, so any lily can be read back as a number. If your busiest week had 40 contributions:</p>
     <table class="scale">
@@ -54,13 +57,13 @@ const stages = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'].map(
     <p>Private work shows only if you’ve chosen to show private contributions on your profile, and then only as numbers. Each contribution stays on the day GitHub dates it.</p>
 
     <h2>How fresh it is</h2>
-    <p>A pond page or embed opens straight away with the last pond made, then checks with GitHub and grows any week that has changed. It checks again every 15 minutes while it’s open. The README image is made again about once an hour. GitHub itself can take up to a day to count some contributions.</p>
+    <p>A pond page or embed opens straight away with the last pond made, then checks with GitHub and grows any week that has changed. It checks again every 15 minutes while it’s open. The README image is made again about once an hour, and a year that’s over about once a week. GitHub itself can take up to a day to count some contributions.</p>
 
     <h2 id="embed">Putting a pond on your site</h2>
-    <p>Every pond page has an Embed tab with two lines to paste: a script, and a <code>&lt;lily-log&gt;</code> element with your username. The pond fills the width it’s given, takes your page’s font and text colour, and keeps its own water. The script is loaded once, however many ponds a page shows.</p>
+    <p>Every pond page has an Embed tab with two lines to paste: a script, and a <code>&lt;lily-log&gt;</code> element with your username. The pond fills the width it’s given, takes your page’s font and text colour, and keeps its own water. For a year’s pond, add its year, as in <code>year="2024"</code>. The script is loaded once, however many ponds a page shows.</p>
     <p>It’s a standard web component, so it works in plain HTML and anything that outputs it: Astro, Svelte, Hugo, Jekyll, Eleventy, or a self-hosted WordPress Custom HTML block. A few frameworks want to be told about it:</p>
     <ul class="frameworks">
-      <li><strong>React and Next.js</strong> render <code>&lt;lily-log user="name"&gt;</code> as it is. In Next.js, load the script with <code>next/script</code>. With TypeScript, declare the element once: <code>declare module 'react' {'{'} namespace JSX {'{'} interface IntrinsicElements {'{'} 'lily-log': {'{'} user: string {'}'} {'}'} {'}'} {'}'}</code>.</li>
+      <li><strong>React and Next.js</strong> render <code>&lt;lily-log user="name"&gt;</code> as it is. In Next.js, load the script with <code>next/script</code>. With TypeScript, declare the element once: <code>declare module 'react' {'{'} namespace JSX {'{'} interface IntrinsicElements {'{'} 'lily-log': {'{'} user: string; year?: string {'}'} {'}'} {'}'} {'}'}</code>.</li>
       <li><strong>Vue</strong>: mark it as a custom element, with <code>isCustomElement: tag =&gt; tag === 'lily-log'</code> in the compiler options.</li>
       <li><strong>Angular</strong>: add <code>CUSTOM_ELEMENTS_SCHEMA</code> to the component’s schemas.</li>
     </ul>

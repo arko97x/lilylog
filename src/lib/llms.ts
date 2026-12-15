@@ -19,7 +19,8 @@ Every address below takes a GitHub username in place of \`${NAME}\`. An unknown 
 - The scale is the person's own, printed under every pond, so any lily reads back as a number. To compare people, compare the totals.
 - With at least eight active weeks, the scale stops at Tukey's outlier fence on the logarithm of weekly counts. Weeks past it bloom, drawn a little larger, and the key's last step reads "or more".
 - Counts are exactly what GitHub counts on the profile, dated as GitHub dates them. Private contributions appear only if the profile shows them, and only as numbers.
-- A pond page or embed shows the last pond made, then checks for newer counts and again every 15 minutes while open. The README image and picture are remade about once an hour. GitHub can take up to a day to count some contributions.
+- Any finished year from 2008 has a pond too, covering 1 January to 31 December as the profile shows it when that year is chosen. Each year is scaled to its own busiest week. This year's address leads to the last year's pond until the year is over.
+- A pond page or embed shows the last pond made, then checks for newer counts and again every 15 minutes while open. The README image and picture are remade about once an hour; a year that's over, about once a week. GitHub can take up to a day to count some contributions.
 
 ## Putting a pond somewhere
 
@@ -29,13 +30,13 @@ README image (Markdown), for a GitHub profile or any Markdown that shows images.
 ${readmeSnippet(origin, NAME)}
 \`\`\`
 
-Embed (HTML), a web component for any website. It fills the width it's given and takes the page's font and text colour. Load the script once, however many ponds a page shows:
+Embed (HTML), a web component for any website. It fills the width it's given and takes the page's font and text colour. Add \`year="2024"\` for a year's pond. Load the script once, however many ponds a page shows:
 
 \`\`\`html
 ${embedSnippet(origin, NAME)}
 \`\`\`
 
-- React and Next.js render \`<lily-log user="${NAME}">\` as it is. In Next.js, load the script with \`next/script\`. With TypeScript, declare the element once: \`declare module 'react' { namespace JSX { interface IntrinsicElements { 'lily-log': { user: string } } } }\`.
+- React and Next.js render \`<lily-log user="${NAME}">\` as it is. In Next.js, load the script with \`next/script\`. With TypeScript, declare the element once: \`declare module 'react' { namespace JSX { interface IntrinsicElements { 'lily-log': { user: string; year?: string } } } }\`.
 - Vue: mark it as a custom element, with \`isCustomElement: tag => tag === 'lily-log'\` in the compiler options.
 - Angular: add \`CUSTOM_ELEMENTS_SCHEMA\` to the component's schemas.
 - Plain HTML, Astro, Svelte, Hugo, Jekyll, Eleventy and WordPress Custom HTML blocks need nothing more.
@@ -46,6 +47,7 @@ ${embedSnippet(origin, NAME)}
 - [Pond page](${origin}/${NAME}): the pond, its scale, and every way to take it with you, including pictures and videos sized for X, LinkedIn, Instagram, stories and square feeds, made in the visitor's browser.
 - [README image](${origin}/${NAME}.svg): the pond as an SVG whose lilies sway.
 - [Still picture](${origin}/${NAME}.png): the pond and its key as a PNG, 1,792 pixels wide. Add \`?download\` to download it.
+- [A year's pond](${origin}/${NAME}/<year>): that calendar year's pond page. \`/${NAME}/<year>.svg\`, \`.png\` and \`.json\` work as they do for the last year.
 - [Embed script](${origin}/embed.js): defines \`<lily-log>\`.
 
 ## More

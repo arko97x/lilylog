@@ -40,8 +40,8 @@ export function isView(view: unknown): view is PondView {
 
 // One ask per profile at a time, however many ponds of it a page shows.
 const asking = new Map<string, Promise<unknown>>();
-const ask = (origin: string, login: string) => {
-  const url = `${origin}/${encodeURIComponent(login)}.json?fresh`;
+const ask = (origin: string, login: string, year?: number) => {
+  const url = `${origin}/${encodeURIComponent(login)}${year ? `/${year}` : ''}.json?fresh`;
   let pending = asking.get(url);
   if (!pending) {
     pending = fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
@@ -54,16 +54,17 @@ const ask = (origin: string, login: string) => {
 };
 
 /**
- * Asks for `login`'s latest pond now and every few minutes while the page is
- * visible, calling `apply` with each one newer than `shown`. Returns a stop function.
+ * Asks for `login`'s latest pond (of `year`, when it's a year's) now and every
+ * few minutes while the page is visible, calling `apply` with each one newer
+ * than `shown`. Returns a stop function. A year that's over isn't watched.
  */
-export function keepFresh(login: string, shown: Shown, apply: (view: PondView) => void, origin = ''): () => void {
+export function keepFresh(login: string, shown: Shown, apply: (view: PondView) => void, origin = '', year?: number): () => void {
   let current = shown, last = -Infinity, stopped = false;
   const check = async () => {
     if (stopped || document.hidden) return;
     last = performance.now();
     if (!worthAsking(current)) return;
-    const view = await ask(origin, login);
+    const view = await ask(origin, login, year);
     if (stopped || !isNewer(current, view)) return;
     current = { fetched: view.fetched, source: view.source };
     try { apply(view); } catch (error) { console.error('Lilylog: couldn’t update the pond', error); }

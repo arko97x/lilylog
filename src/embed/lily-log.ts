@@ -1,4 +1,5 @@
-// <lily-log user="name">: a GitHub profile's pond on any web page. Served as one
+// <lily-log user="name">: a GitHub profile's pond on any web page; with
+// year="2024", that calendar year's. Served as one
 // script at /embed.js (bundled by pages/embed.js.ts). It fetches the pond, ready
 // to draw, from /{user}.json and draws it exactly as the pond page does: the same
 // markup, styles and script, inside a shadow root so neither page's styles leak
@@ -48,21 +49,22 @@ const loadFont = () => {
 
 // One request per profile, however many times it appears on the page.
 const ponds = new Map<string, Promise<PondView | { error: string }>>();
-const fetchPond = (user: string) => {
-  const key = user.toLowerCase();
-  if (!ponds.has(key)) ponds.set(key, fetch(`${ORIGIN}/${encodeURIComponent(user)}.json`).then(r => r.json()).catch(() => ({ error: 'unavailable' })));
+const fetchPond = (user: string, year: string) => {
+  const key = `${user.toLowerCase()} ${year}`;
+  if (!ponds.has(key)) ponds.set(key, fetch(`${ORIGIN}/${encodeURIComponent(user)}${year ? `/${encodeURIComponent(year)}` : ''}.json`).then(r => r.json()).catch(() => ({ error: 'unavailable' })));
   return ponds.get(key)!;
 };
 
-const PROBLEMS: Record<string, (user: string) => string> = {
+const PROBLEMS: Record<string, (user: string, year: string) => string> = {
   'not-found': user => `Lilylog: GitHub has no profile called ${user}.`,
   organisation: user => `Lilylog: ${user} is an organisation; only people have contribution years.`,
+  'no-year': () => `Lilylog: use a year from 2008 to ${new Date().getFullYear()}, as in year="2024".`,
 };
 
-const label = (view: PondView) => `${view.login}’s pondtribution graph. ${view.summary}`;
+const label = (view: PondView) => `${view.login}’s ${view.year ? `${view.year} ` : ''}pondtribution graph. ${view.summary}`;
 
 class LilyLog extends HTMLElement {
-  static observedAttributes = ['user'];
+  static observedAttributes = ['user', 'year'];
   #root = this.attachShadow({ mode: 'open' });
   #drawn = '';
   #pond: { grown: GrownPond; view: PondView } | null = null;
@@ -70,29 +72,31 @@ class LilyLog extends HTMLElement {
 
   connectedCallback() {
     // Moved within a page: the pond is still drawn, so only the checking resumes.
-    if (this.#pond && this.#drawn === this.#user()) this.#watch();
+    if (this.#pond && this.#drawn === this.#key()) this.#watch();
     else this.#render();
   }
   disconnectedCallback() { this.#stop?.(); this.#stop = null; }
   attributeChangedCallback() { if (this.isConnected) this.#render(); }
 
   #user() { return (this.getAttribute('user') ?? '').trim().replace(/^@/, ''); }
+  #year() { return (this.getAttribute('year') ?? '').trim(); }
+  #key() { return `${this.#user()} ${this.#year()}`; }
 
   #watch() {
     this.#stop?.();
     const pond = this.#pond;
-    if (!pond || pond.view.fetched === undefined) { this.#stop = null; return; }
+    if (!pond || pond.view.fetched === undefined || pond.view.ended) { this.#stop = null; return; }
     this.#stop = keepFresh(pond.view.login, { fetched: pond.view.fetched, source: pond.view.source }, view => {
       if (this.#pond !== pond) return;
       pond.view = view;
       pond.grown.update(view, label(view));
-    }, ORIGIN);
+    }, ORIGIN, pond.view.year);
   }
 
   async #render() {
-    const user = this.#user();
-    if (user === this.#drawn) return;
-    this.#drawn = user;
+    const user = this.#user(), year = this.#year(), key = this.#key();
+    if (key === this.#drawn) return;
+    this.#drawn = key;
     this.#stop?.();
     this.#stop = null;
     this.#pond = null;
@@ -103,10 +107,10 @@ class LilyLog extends HTMLElement {
     if (!user) { waiting('Lilylog: add a GitHub username, as in <lily-log user="name">.'); return; }
     waiting();
     loadFont();
-    const result = await fetchPond(user);
-    if (this.#drawn !== user) return; // the user changed while this one loaded
-    if ('error' in result) { waiting((PROBLEMS[result.error] ?? (() => 'Lilylog: GitHub isn’t answering; try again soon.'))(user)); return; }
-    const page = `${ORIGIN}/${result.login}`;
+    const result = await fetchPond(user, year);
+    if (this.#drawn !== key) return; // the user or year changed while this one loaded
+    if ('error' in result) { waiting((PROBLEMS[result.error] ?? (() => 'Lilylog: GitHub isn’t answering; try again soon.'))(user, year)); return; }
+    const page = `${ORIGIN}/${result.login}${result.year ? `/${result.year}` : ''}`;
     const note = ` · <a href="${page}" target="_blank" rel="noopener">Lilylog<span class="pond__hidden"> (opens in a new tab)</span></a>`;
     this.#root.innerHTML = `<style>${STYLE}</style><figure class="pond">${pondHtml(result, { label: label(result), note })}</figure>`;
     this.#pond = { grown: growPond(this.#root.querySelector<HTMLElement>('.pond')!), view: result };

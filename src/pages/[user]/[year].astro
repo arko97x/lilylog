@@ -1,0 +1,14 @@
+---
+// /{user}/{year}: a profile's calendar year as a pond, with everything to take away (components/PondPage.astro).
+import PondPage from '../../components/PondPage.astro';
+import { loadPondPage } from '../../lib/pond-page.ts';
+import { setCache } from '../../lib/cache.ts';
+
+export const prerender = false;
+const data = await loadPondPage(Astro.params.user, Astro.params.year);
+if (data.redirect) return Astro.redirect(data.redirect, 302);
+Astro.response.status = data.status;
+setCache(Astro.response.headers, data.cache);
+---
+
+<PondPage {...data} />

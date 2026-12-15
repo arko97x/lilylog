@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { describePond } from '../core/index.ts';
 import { lookup } from '../lib/github.ts';
 import { usernameFrom } from '../lib/username.ts';
 import { CACHE } from '../lib/cache.ts';
 import { pondSvg } from '../render/svg.ts';
+import { isPast, pondFor, today, yearFrom } from '../lib/years.ts';
 
 export const prerender = false;
 
@@ -12,13 +12,15 @@ const notice = (text: string) => `<svg xmlns="http://www.w3.org/2000/svg" width=
 
 export const GET: APIRoute = async ({ params }) => {
   const login = usernameFrom(params.user ?? '');
-  const result = login ? await lookup(login) : null;
+  const on = today();
+  const year = yearFrom(params.year, on);
+  const result = login && year !== null ? await lookup(login, { today: on, ...(year ? { year } : {}) }) : null;
   const headers = { 'content-type': 'image/svg+xml; charset=utf-8' };
   if (!result?.ok) {
     const missing = !result || result.reason === 'not-found' || result.reason === 'organisation';
-    return new Response(notice(missing ? 'Lilylog: no GitHub profile by that name' : 'Lilylog: GitHub isn’t answering; try again soon'), {
+    return new Response(notice(year === null ? 'Lilylog: no pond for that year' : missing ? 'Lilylog: no GitHub profile by that name' : 'Lilylog: GitHub isn’t answering; try again soon'), {
       status: missing ? 404 : 503, headers: { ...headers, ...(missing ? CACHE.missing : CACHE.never) },
     });
   }
-  return new Response(pondSvg(describePond(result.days), { animated: true, since: result.lastActive }), { headers: { ...headers, ...CACHE.pond } });
+  return new Response(pondSvg(pondFor(result.days, year, on), { animated: true, since: result.lastActive, ended: isPast(year, on) ? year! : undefined }), { headers: { ...headers, ...(isPast(year, on) ? CACHE.past : CACHE.pond) } });
 };

@@ -9,10 +9,11 @@
 // organisation or nobody, and gives the person's display name.
 import { readFileSync } from 'node:fs';
 import { wholeWeeks, type ContributionDay } from '../core/index.ts';
+import { FIRST_YEAR } from './years.ts';
 
 export type Profile = { login: string; name: string | null };
 export type Lookup =
-  | { ok: true; profile: Profile; days: ContributionDay[]; source: 'profile' | 'api'; lastActive?: string }
+  | { ok: true; profile: Profile; days: ContributionDay[]; source: 'profile' | 'api'; lastActive?: string; years?: number[] }
   | { ok: false; reason: 'not-found' | 'organisation' | 'rate-limited' | 'unavailable' };
 /** A lookup and when its answer came from GitHub (milliseconds since 1970, server time). */
 export type Fetched = Lookup & { fetched: number };
@@ -22,7 +23,8 @@ const PAGE = 'https://github.com/users/';
 const DAY = 86_400_000;
 
 // GitHub answers at most a year per contributions query, and a pond asks for 52
-// whole weeks plus this one, so the range is split into two aliased halves.
+// whole weeks plus this one, so the range is split into two aliased halves. The
+// years with contributions, for choosing another year, come with them.
 const QUERY = `query ($login: String!, $from1: DateTime!, $to1: DateTime!, $from2: DateTime!, $to2: DateTime!) {
   owner: repositoryOwner(login: $login) { __typename }
   user(login: $login) {
@@ -30,20 +32,31 @@ const QUERY = `query ($login: String!, $from1: DateTime!, $to1: DateTime!, $from
     name
     first: contributionsCollection(from: $from1, to: $to1) { contributionCalendar { weeks { contributionDays { date contributionCount } } } }
     second: contributionsCollection(from: $from2, to: $to2) { contributionCalendar { weeks { contributionDays { date contributionCount } } } }
+    years: contributionsCollection { contributionYears }
   }
 }`;
 
 type Calendar = { contributionCalendar: { weeks: { contributionDays: { date: string; contributionCount: number }[] }[] } };
 type Answer = {
-  data?: { owner: { __typename: string } | null; user: (Profile & { first: Calendar; second: Calendar }) | null };
+  data?: { owner: { __typename: string } | null; user: (Profile & { first: Calendar; second: Calendar; years?: { contributionYears?: number[] } }) | null };
   errors?: { type?: string; message?: string }[];
 };
 
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-/** The two halves of the whole-weeks range ending on `today`, as GraphQL DateTimes. */
-export function halves(today: string) {
-  const { from, to } = wholeWeeks(today);
+/**
+ * The days a pond covers on `today`: the last year's whole weeks, or a calendar
+ * year, which stops at today while it's under way. GitHub's own year view
+ * covers 1 January to 31 December, short weeks and all, and so does its pond.
+ */
+export function spanFor(today: string, year?: number): { from: string; to: string } {
+  if (!year) return wholeWeeks(today);
+  const end = `${year}-12-31`;
+  return { from: `${year}-01-01`, to: end < today ? end : today };
+}
+
+/** The two halves of the range `from`–`to`, as GraphQL DateTimes. */
+export function halves(from: string, to: string) {
   const start = Date.parse(`${from}T00:00:00Z`);
   const middle = iso(start + Math.floor((Date.parse(`${to}T00:00:00Z`) - start) / DAY / 2) * DAY);
   const next = iso(Date.parse(`${middle}T00:00:00Z`) + DAY);
@@ -73,7 +86,8 @@ export function lookupFrom(status: number, answer: Answer | null, from: string, 
   const { owner, user } = answer.data;
   if (owner?.__typename === 'Organization') return { ok: false, reason: 'organisation' };
   if (!user) return { ok: false, reason: 'not-found' };
-  return { ok: true, profile: { login: user.login, name: user.name }, days: daysFrom([user.first, user.second], from, to), source: 'api' };
+  const years = (user.years?.contributionYears ?? []).filter(year => Number.isInteger(year) && year >= FIRST_YEAR);
+  return { ok: true, profile: { login: user.login, name: user.name }, days: daysFrom([user.first, user.second], from, to), source: 'api', ...(years.length ? { years } : {}) };
 }
 
 const attribute = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
@@ -96,7 +110,7 @@ export function daysFromPage(html: string, from: string, to: string): Contributi
     const count = text!.match(/^\s*(No|[\d,]+) contributions? on /);
     if (date && count) days.set(date, amount(count[1]!));
   }
-  const stated = html.match(/([\d,]+|No)\s+contributions?\s+in\s+the\s+last\s+year/);
+  const stated = html.match(/([\d,]+|No)\s+contributions?\s+in\s+(?:the\s+last\s+year|\d{4})\b/);
   if (!stated || !dates.size || days.size !== dates.size || !days.has(from)) return null;
   let sum = 0;
   for (const count of days.values()) sum += count;
@@ -121,18 +135,17 @@ const recent = new Map<string, Fetched>();
 const KEEP = 5 * 60_000;
 const KEEP_FAILURE = 30_000;
 
-async function fromApi(login: string, today: string): Promise<Lookup> {
+async function fromApi(login: string, from: string, to: string): Promise<Lookup> {
   const secret = token();
   if (!secret) {
     console.error('Lilylog: GITHUB_TOKEN is not set');
     return { ok: false, reason: 'unavailable' };
   }
-  const { from, to } = wholeWeeks(today);
   try {
     const response = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json', 'user-agent': 'lilylog' },
-      body: JSON.stringify({ query: QUERY, variables: { login, ...halves(today) } }),
+      body: JSON.stringify({ query: QUERY, variables: { login, ...halves(from, to) } }),
       signal: AbortSignal.timeout(8000),
     });
     const answer = await response.json().catch(() => null) as Answer | null;
@@ -184,9 +197,11 @@ export async function lastActive(login: string, before: string): Promise<string 
   }
 }
 
-async function fromPage(login: string, from: string, to: string): Promise<ContributionDay[] | null> {
+async function fromPage(login: string, from: string, to: string, year?: number): Promise<ContributionDay[] | null> {
   try {
-    const response = await fetch(PAGE + encodeURIComponent(login) + '/contributions', { headers: { 'user-agent': 'lilylog' }, signal: AbortSignal.timeout(8000) });
+    // A year's calendar is the one the profile shows when that year is chosen.
+    const range = year ? `?from=${year}-01-01&to=${year}-12-31` : '';
+    const response = await fetch(PAGE + encodeURIComponent(login) + '/contributions' + range, { headers: { 'user-agent': 'lilylog' }, signal: AbortSignal.timeout(8000) });
     return response.ok ? daysFromPage(await response.text(), from, to) : null;
   } catch {
     return null;
@@ -196,25 +211,28 @@ async function fromPage(login: string, from: string, to: string): Promise<Contri
 const settled = (result: Lookup) => result.ok || result.reason === 'not-found' || result.reason === 'organisation';
 
 /**
- * The calendar for `login`: 52 whole weeks and this week so far, as its profile
- * shows them. `keep` is the oldest answer, in milliseconds, this may reuse.
+ * The calendar for `login`, as its profile shows it: 52 whole weeks and this
+ * week so far, or with `year`, that calendar year. `keep` is the oldest
+ * answer, in milliseconds, this may reuse.
  */
-export async function lookup(login: string, { keep = KEEP, today = iso(Date.now()) } = {}): Promise<Fetched> {
-  const { from, to } = wholeWeeks(today);
+export async function lookup(login: string, { keep = KEEP, today = iso(Date.now()), year }: { keep?: number; today?: string; year?: number } = {}): Promise<Fetched> {
+  const { from, to } = spanFor(today, year);
   const saved = fixture(login, from, to);
   if (saved) return saved;
-  const key = `${login.toLowerCase()} ${today}`;
+  const key = `${login.toLowerCase()} ${today} ${year ?? ''}`;
   const hit = recent.get(key);
   if (hit && Date.now() - hit.fetched < (settled(hit) ? keep : Math.min(keep, KEEP_FAILURE))) return hit;
   // Both asked at once, so the fallback costs no extra wait.
-  const [api, page] = await Promise.all([fromApi(login, today), fromPage(login, from, to)]);
+  const [api, page] = await Promise.all([fromApi(login, from, to), fromPage(login, from, to, year)]);
   let result: Lookup = api;
   if (api.ok && page) result = { ...api, days: page, source: 'profile' };
   else if (api.ok) console.warn(`Lilylog: ${login}'s profile calendar didn't add up; used the API`);
   // With the API down, a calendar that adds up still makes a pond.
   else if ((api.reason === 'unavailable' || api.reason === 'rate-limited') && page) result = { ok: true, profile: { login, name: null }, days: page, source: 'profile' };
-  // A year of still water: say since when, if GitHub knows.
-  if (result.ok && result.days.every(day => day.count === 0)) {
+  // A year of still water: say since when, if GitHub knows. A past year
+  // has ended, so it's simply still.
+  const ongoing = !year || to === today;
+  if (ongoing && result.ok && result.days.every(day => day.count === 0)) {
     const since = await lastActive(login, from);
     if (since) result = { ...result, lastActive: since };
   }

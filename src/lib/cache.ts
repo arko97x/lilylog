@@ -9,6 +9,8 @@
 export const CACHE = {
   pond: { 'cache-control': 'public, max-age=300', 'netlify-cdn-cache-control': 'public, durable, s-maxage=3600, stale-while-revalidate=86400' },
   fresh: { 'cache-control': 'no-store', 'netlify-cdn-cache-control': 'public, durable, s-maxage=60' },
+  // A year that's over barely changes: a week, then a week more while it's remade.
+  past: { 'cache-control': 'public, max-age=3600', 'netlify-cdn-cache-control': 'public, durable, s-maxage=604800, stale-while-revalidate=604800' },
   missing: { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': 'public, durable, s-maxage=600' },
   never: { 'cache-control': 'no-store' },
 } as const;

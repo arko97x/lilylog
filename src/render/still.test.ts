@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { describePond } from '../core/index.ts';
-import { isEmpty, pondHtml, pondView, recordingData } from './pond-html.ts';
+import { isEmpty, pondCaption, pondHtml, pondView, recordingData } from './pond-html.ts';
 import { pondSvg } from './svg.ts';
-import { stillLine } from './still.ts';
+import { stillHtml, stillLine } from './still.ts';
 
 const quiet = describePond(Array.from({ length: 371 }, (_, i) => ({ date: new Date(Date.UTC(2025, 11, 7) + i * 86_400_000).toISOString().slice(0, 10), count: 0 })));
 
@@ -34,4 +34,16 @@ test('a pond with lilies keeps its key', () => {
   assert.doesNotMatch(pondHtml(view), /data-empty/);
   assert.equal(recordingData(view).still, null);
   assert.ok(!pondSvg(busy, { animated: false }).includes('Still water'));
+});
+
+test('a past year was simply still, and the page links the last active month to its year', () => {
+  assert.equal(stillLine('2024-04', 2025), 'Still water in 2025.');
+  assert.equal(stillHtml('2024-04', undefined, year => `/quiet/${year}`), 'Still water since <a href="/quiet/2024">April 2024</a>.');
+  assert.equal(stillHtml(undefined, undefined, year => `/quiet/${year}`), 'Still water.');
+  const html = pondHtml(pondView(quiet, 'quiet', { lastActive: '2024-04' }), { yearLink: year => `/quiet/${year}` });
+  assert.ok(html.includes('<p class="pond__still">Still water since <a href="/quiet/2024">April 2024</a>.</p>'));
+  const past = pondView(describePond(quiet.weeks.length ? [{ date: '2025-01-01', count: 0 }] : [], { span: '2025', ongoing: false }), 'quiet', { year: 2025, ended: true, lastActive: '2024-04' });
+  assert.equal(recordingData(past).still, 'Still water in 2025.');
+  assert.equal(pondCaption(past), 'quiet · no contributions in 2025');
+  assert.equal(past.period, '2025');
 });

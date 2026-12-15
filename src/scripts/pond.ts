@@ -21,6 +21,10 @@ function drawLily(holder: HTMLElement, level: Level, size: number) {
 export type GrownPond = {
   /** Redraws the pond for newer counts: only the weeks that changed regrow. `label` names the water, as in pondHtml. */
   update(view: PondView, label?: string): void;
+  /** Fades the lilies out, ahead of another pond. */
+  fade(): Promise<void>;
+  /** Replaces the whole pond with another, such as another year's: every lily regrows in date order. */
+  switchTo(view: PondView, label?: string): void;
 };
 
 // A cell shows the same lily when its level, label and size match; where it
@@ -225,6 +229,20 @@ export function growPond(figure: HTMLElement): GrownPond {
     clearTimeout(waiting);
     const wait = entered ? settled - performance.now() : 0;
     if (wait > 0) { waiting = window.setTimeout(() => update(view, label), wait + 50); return; }
+    apply(view, label, false);
+  };
+  // Another pond doesn't wait for this one's entrance: it replaces every cell.
+  const switchTo = (view: PondView, label = view.summary) => {
+    clearTimeout(waiting);
+    apply(view, label, true);
+  };
+  const fade = async () => {
+    hide();
+    if (reduced.matches) return;
+    await Promise.all([...list.querySelectorAll<HTMLElement>('.pond__lily')]
+      .map(lily => lily.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .85 }], { duration: 180, easing: EASE, fill: 'forwards' }).finished.catch(() => {})));
+  };
+  const apply = (view: PondView, label: string, all: boolean) => {
     water.setAttribute('aria-label', label);
     const count = figure.querySelector('.pond__count');
     if (count) count.textContent = view.countLabel;
@@ -233,8 +251,9 @@ export function growPond(figure: HTMLElement): GrownPond {
     figure.querySelector('.pond__caption')?.toggleAttribute('data-empty', empty);
     const period = figure.querySelector('.pond__period');
     if (period && view.period) period.textContent = view.period;
+    // Unchanged words keep their markup, such as the page's link to the last active year.
     const still = figure.querySelector('.pond__still');
-    if (still) still.textContent = stillText(view);
+    if (still && still.textContent !== stillText(view)) still.textContent = stillText(view);
     if (!empty) dropHint(); else if (entered) offerHint();
     figure.querySelectorAll<HTMLElement>('.pond__key > li').forEach((item, level) => {
       const range = view.ranges[level] ?? null;
@@ -247,7 +266,7 @@ export function growPond(figure: HTMLElement): GrownPond {
     template.innerHTML = view.weeks.map(cellHtml).join('');
     const next = [...template.content.children] as HTMLElement[];
     let changed: HTMLElement[];
-    if (next.length !== cells.length) {
+    if (all || next.length !== cells.length) {
       list.replaceChildren(...next);
       changed = next;
     } else {
@@ -265,6 +284,6 @@ export function growPond(figure: HTMLElement): GrownPond {
     if (entered) grow(changed);
   };
 
-  return { update };
+  return { update, fade, switchTo };
 }
 

@@ -4,6 +4,10 @@ import { FORMATS, mediaSize } from '../render/formats.ts';
 import { pondCaption, type PondView } from '../render/pond-html.ts';
 import { pondPicture, recordPond, recordingType, type Recording } from './media.ts';
 import { track } from './track.ts';
+import { embedSnippet, readmeSnippet } from '../lib/snippets.ts';
+
+/** What the pond page sends when it switches to another year's pond (components/Pond.astro). */
+type Switch = { view: PondView; path: string };
 
 // Tabs, following the ARIA tabs pattern: arrow keys, Home and End move and select.
 document.querySelectorAll<HTMLElement>('[data-tabs]').forEach(list => {
@@ -71,10 +75,17 @@ const EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const copyStatus = document.querySelector<HTMLElement>('[data-copy-status]');
 document.querySelectorAll<HTMLButtonElement>('[data-copy-url]').forEach(button => {
-  const url = button.dataset.copyUrl!;
+  let url = button.dataset.copyUrl!;
   const tip = button.parentElement?.querySelector<HTMLElement>('[data-copy-tip]');
   const tipText = tip?.querySelector<HTMLElement>('.bubble__text');
-  const idle = `Copy ${url.replace(/^https?:\/\//, '')}`;
+  let idle = `Copy ${url.replace(/^https?:\/\//, '')}`;
+  // Another year's pond has another address.
+  document.addEventListener('pond-switch', event => {
+    url = `${new URL(url).origin}/${(event as CustomEvent<Switch>).detail.path}`;
+    button.dataset.copyUrl = url;
+    idle = `Copy ${url.replace(/^https?:\/\//, '')}`;
+    if (tipText && !button.classList.contains('is-done')) tipText.textContent = idle;
+  });
   let timer = 0, hovered = false;
 
   const say = (text: string) => {
@@ -134,7 +145,8 @@ if (media && data) {
   const status = media.querySelector<HTMLElement>('[data-media-status]')!;
   const progress = media.querySelector<HTMLElement>('[data-media-progress]')!;
   const fieldsets = [...media.querySelectorAll<HTMLFieldSetElement>('fieldset')];
-  const login = media.dataset.login!;
+  // Read when saving: another year's pond is named after its year.
+  const file = () => media.dataset.file ?? media.dataset.login!;
   const canRecord = !!recordingType();
   let busy = false;
 
@@ -200,7 +212,7 @@ if (media && data) {
       lock(true);
       status.textContent = '';
       try {
-        save(await pondPicture(recording, format), `${login}-pond${suffix}.png`);
+        save(await pondPicture(recording, format), `${file()}-pond${suffix}.png`);
       } catch {
         status.textContent = 'That didn’t work. Try again, or try another browser.';
         track('media-error', { kind, format: format.id });
@@ -217,7 +229,7 @@ if (media && data) {
     show(0);
     try {
       const { blob, extension } = await recordPond(recording, format, show);
-      save(blob, `${login}-pond${suffix}.${extension}`);
+      save(blob, `${file()}-pond${suffix}.${extension}`);
     } catch {
       status.textContent = 'Recording failed. Try again, or try another browser.';
       track('media-error', { kind, format: format.id });
@@ -233,7 +245,21 @@ if (media && data) {
     const view = (event as CustomEvent<PondView>).detail;
     if (view?.login && view.countLabel) media.dataset.caption = pondCaption(view);
   });
+  // Another year's pond: what's made from it is named after it.
+  document.addEventListener('pond-switch', event => { media.dataset.file = (event as CustomEvent<Switch>).detail.path.replace('/', '-'); });
   go.addEventListener('click', event => { event.preventDefault(); run(); });
   // Without its href the link no longer answers Enter on its own; as a button it answers Space too.
   go.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); run(); } });
 }
+
+// Another year's pond: the snippets and the GitHub link point at that year.
+const exportsCard = document.querySelector<HTMLElement>('[data-exports]');
+document.addEventListener('pond-switch', event => {
+  const { view } = (event as CustomEvent<Switch>).detail;
+  const origin = exportsCard?.dataset.origin;
+  const readme = document.getElementById('readme'), embed = document.getElementById('embed');
+  if (origin && readme) readme.textContent = readmeSnippet(origin, view.login, view.year);
+  if (origin && embed) embed.textContent = embedSnippet(origin, view.login, view.year);
+  const github = document.querySelector<HTMLAnchorElement>('[data-github]');
+  if (github) github.href = `https://github.com/${view.login}${view.year ? `?tab=overview&from=${view.year}-01-01&to=${view.year}-12-31` : ''}`;
+});

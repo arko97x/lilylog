@@ -3,8 +3,10 @@ import Button from './Button.astro';
 import { FORMATS } from '../render/formats.ts';
 // Everything a visitor can take from a pond, one tab per way of using it.
 // Without JavaScript the tabs are hidden and every panel is shown in turn.
-interface Props { name: string; readme: string; embed: string; caption: string; picture: { width: number; height: number } }
-const { name, readme, embed, caption, picture } = Astro.props;
+// `path` is the pond's address, with its year when it has one; downloads are named after it.
+interface Props { name: string; path: string; origin: string; readme: string; embed: string; caption: string; picture: { width: number; height: number } }
+const { name, path, origin, readme, embed, caption, picture } = Astro.props;
+const file = path.replace('/', '-');
 // Without scripts the panel offers just the server's picture, described here; with them, exports.ts describes each choice.
 const pictureText = `A still picture, ${picture.width.toLocaleString('en')} × ${picture.height.toLocaleString('en')}.`;
 const tabs: { id: string; label: string; short?: string; icon?: boolean }[] = [
@@ -16,7 +18,7 @@ const tabs: { id: string; label: string; short?: string; icon?: boolean }[] = [
 const shape = (ratio: number) => ratio >= 1 ? `width: 14px; height: ${(14 / ratio).toFixed(1)}px` : `width: ${(14 * ratio).toFixed(1)}px; height: 14px`;
 ---
 
-<section class="exports" aria-labelledby="exports-title" data-exports>
+<section class="exports" aria-labelledby="exports-title" data-exports data-origin={origin}>
   <h2 id="exports-title" class="visually-hidden">Take it with you</h2>
   <div class="exports__tabs" role="tablist" aria-labelledby="exports-title" style={`--n:${tabs.length}`} data-tabs>
     <span class="exports__indicator" aria-hidden="true"></span>
@@ -45,7 +47,7 @@ const shape = (ratio: number) => ratio >= 1 ? `width: 14px; height: ${(14 / rati
       </div>
     </div>
 
-    <div class="exports__panel" role="tabpanel" id="panel-media" aria-labelledby="tab-media" data-media data-login={name} data-caption={caption}>
+    <div class="exports__panel" role="tabpanel" id="panel-media" aria-labelledby="tab-media" data-media data-login={name} data-file={file} data-caption={caption}>
       <h3 class="exports__label">Picture</h3>
       {/* Choosing needs scripts: without them, this is the original picture's download. */}
       <fieldset class="media__kind">
@@ -68,7 +70,7 @@ const shape = (ratio: number) => ratio >= 1 ? `width: 14px; height: ${(14 / rati
       <div class="exports__progress" hidden role="progressbar" aria-label="Recording" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-media-progress><span></span></div>
       <p class="exports__status" data-media-status aria-live="polite"></p>
       <div class="exports__actions">
-        <Button size="sm" href={`/${name}.png?download`} download={`${name}-pond.png`} data-media-go>Download PNG</Button>
+        <Button size="sm" href={`/${path}.png?download`} download={`${file}-pond.png`} data-media-go>Download PNG</Button>
       </div>
     </div>
   </div>

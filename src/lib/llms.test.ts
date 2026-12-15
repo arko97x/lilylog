@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { llmsText } from './llms.ts';
 import { embedSnippet, readmeSnippet } from './snippets.ts';
@@ -24,7 +24,8 @@ test('every address in llms.txt is on the site, and is one the site serves', () 
   for (const href of links) {
     if (href.startsWith('https://github.com/')) continue;
     assert.ok(href.startsWith(origin), href);
-    const path = href.slice(origin.length + 1).replace('<username>', '[user]');
-    assert.ok(pages.includes(path), `${path} is not a page`);
+    const path = href.slice(origin.length + 1).replace('<username>', '[user]').replace('<year>', '[year]');
+    const served = pages.includes(path) || ['.astro', '.ts'].some(ext => existsSync(new URL(`../pages/${path}${ext}`, import.meta.url)));
+    assert.ok(served, `${path} is not a page`);
   }
 });

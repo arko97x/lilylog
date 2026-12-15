@@ -59,6 +59,8 @@ export type Scale = {
 };
 
 export type Pond = {
+  /** What the calendar covers, after "in": "the last year", or a year such as "2024". */
+  span: string;
   total: number;
   countLabel: string;
   /** A one-paragraph text alternative for the whole pond. */
@@ -184,7 +186,12 @@ export function keyFor(scale: Scale | null): string[] {
   })];
 }
 
-export function describePond(calendar: readonly ContributionDay[]): Pond {
+/**
+ * The pond for a calendar of days. `span` says what it covers ("the last year",
+ * or a year such as "2024"); `ongoing` is false for a calendar that has ended,
+ * whose last short week is its final days rather than this week so far.
+ */
+export function describePond(calendar: readonly ContributionDay[], { span = 'the last year', ongoing = true }: { span?: string; ongoing?: boolean } = {}): Pond {
   const days = [...calendar].sort((a, b) => a.date.localeCompare(b.date));
   const groups: { start: string; days: number; daily: (number | null)[]; total: number }[] = [];
   for (const day of days) {
@@ -200,7 +207,7 @@ export function describePond(calendar: readonly ContributionDay[]): Pond {
   const last = groups.length - 1;
   const weekLabel = (i: number) => {
     const week = groups[i]!;
-    if (i === last && week.days < 7) return 'This week so far';
+    if (ongoing && i === last && week.days < 7) return 'This week so far';
     const counted = week.days < 7 ? ` (${week.days} day${week.days === 1 ? '' : 's'} counted)` : '';
     return `Week of ${dayMonth(week.start)}${counted}`;
   };
@@ -230,7 +237,7 @@ export function describePond(calendar: readonly ContributionDay[]): Pond {
   const busiest = total === 0 ? null : weeks.reduce((best, week, i) => week.total > weeks[best]!.total ? i : best, 0);
   const scale: Scale | null = reference ? { reference, capped, bands: bandsFor(reference) } : null;
 
-  let summary = `${countLabel(total)} on GitHub in the last year`;
+  let summary = `${countLabel(total)} on GitHub in ${span}`;
   if (weeks.length) summary += `, drawn as a pond with one lily for each of ${weeks.length} weeks`;
   summary += '.';
   if (scale && busiest !== null) {
@@ -240,7 +247,7 @@ export function describePond(calendar: readonly ContributionDay[]): Pond {
     summary += ` Busiest: ${lowerFirst(weekLabel(busiest))}, with ${lowerFirst(countLabel(weeks[busiest]!.total))}`;
     summary += outliers ? `; ${outliers === 1 ? 'it is' : `${outliers} weeks are`} off the scale and drawn in full bloom.` : '.';
   }
-  return { total, countLabel: countLabel(total), summary, weeks, busiest, scale, key: keyFor(scale) };
+  return { span, total, countLabel: countLabel(total), summary, weeks, busiest, scale, key: keyFor(scale) };
 }
 
 /** Rows needed to lay out `weeks` lilies, filled left to right, top to bottom. */

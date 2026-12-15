@@ -4,7 +4,7 @@
 // water and lilies into it. Styles live in styles/pond.css.
 import { rangeFor, type Level, type Placement, type Pond } from '../core/index.ts';
 import { OFF_SCALE_SIZE } from './svg.ts';
-import { stillLine } from './still.ts';
+import { stillHtml, stillLine } from './still.ts';
 
 /** What a browser needs to draw a pond: no daily counts, nothing to compute. */
 export type PondView = {
@@ -19,8 +19,13 @@ export type PondView = {
   source?: 'profile' | 'api';
   /** For a year with no contributions: the month of the last one before it ('YYYY-MM'), if any. */
   lastActive?: string;
-  /** The months the pond spans, as "Dec 2025 – Dec 2026"; empty with no weeks. */
+  /** The months the pond spans, as "Dec 2025 – Dec 2026", or its year; empty with no weeks. */
   period?: string;
+  /** What the pond covers, after "in": "the last year" or a year. */
+  span?: string;
+  /** A calendar year's pond, and whether that year is over (its pond won't change). */
+  year?: number;
+  ended?: boolean;
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -37,19 +42,22 @@ export function periodOf(pond: Pick<Pond, 'weeks'>) {
 /** A year with no contributions: the key gives way to a line about the still water. */
 export const isEmpty = (view: Pick<PondView, 'weeks'>) => view.weeks.every(week => week.level === 0);
 /** That line, for this pond. */
-export const stillText = (view: Pick<PondView, 'lastActive'>) => stillLine(view.lastActive);
+export const stillText = (view: Pick<PondView, 'lastActive' | 'year' | 'ended'>) => stillLine(view.lastActive, view.ended ? view.year : undefined);
 
 const STAGES = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'];
 const LEVELS: Level[] = [0, 1, 2, 3, 4];
 
-export function pondView(pond: Pond, login: string, from: { fetched?: number; source?: 'profile' | 'api'; lastActive?: string } = {}): PondView {
+export function pondView(pond: Pond, login: string, from: { fetched?: number; source?: 'profile' | 'api'; lastActive?: string; year?: number; ended?: boolean } = {}): PondView {
   return {
     login,
     countLabel: pond.countLabel,
     summary: pond.summary,
     ranges: LEVELS.map(level => rangeFor(pond.scale, level)),
     weeks: pond.weeks.map(({ level, offScale, label, placement }) => ({ level, offScale, label, placement })),
-    period: periodOf(pond),
+    period: from.year ? String(from.year) : periodOf(pond),
+    span: pond.span,
+    ...(from.year ? { year: from.year } : {}),
+    ...(from.year && from.ended ? { ended: true } : {}),
     ...(from.fetched === undefined ? {} : { fetched: from.fetched }),
     ...(from.source === undefined ? {} : { source: from.source }),
     ...(from.lastActive === undefined ? {} : { lastActive: from.lastActive }),
@@ -65,7 +73,7 @@ export const recordingData = (view: PondView) => ({
 });
 
 /** The line under a downloaded picture or video. */
-export const pondCaption = (view: Pick<PondView, 'login' | 'countLabel'>) => `${view.login} · ${view.countLabel.toLowerCase()} in the last year`;
+export const pondCaption = (view: Pick<PondView, 'login' | 'countLabel' | 'span'>) => `${view.login} · ${view.countLabel.toLowerCase()} in ${view.span ?? 'the last year'}`;
 
 const escape = (text: string) => text.replace(/[&<>"']/g, c => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": '#39' }[c]};`);
 
@@ -83,7 +91,12 @@ export function cellHtml(week: PondView['weeks'][number], i: number) {
  * The inside of a `<figure class="pond">`. `label` is the water's accessible
  * name (the summary by default); `note` is trusted HTML added to the caption line.
  */
-export function pondHtml(view: PondView, options: { label?: string; note?: string } = {}) {
+/**
+ * `when` replaces the words after the count (" in the last year") with markup,
+ * such as the pond page's year picker; `yearLink` links an empty pond's last
+ * active month to that year's pond.
+ */
+export function pondHtml(view: PondView, options: { label?: string; note?: string; when?: string; yearLink?: (year: number) => string } = {}) {
   const cells = view.weeks.map(cellHtml).join('');
   const key = LEVELS.map(level => {
     const range = view.ranges[level] ?? null;
@@ -103,8 +116,8 @@ export function pondHtml(view: PondView, options: { label?: string; note?: strin
     + '<span class="pond__hint" aria-hidden="true"><span class="pond__hint-touch">Tap</span><span class="pond__hint-mouse">Click</span> to drop a stone</span>'
     + '</div>'
     + `<figcaption class="pond__caption"${empty}>`
-    + `<p><span class="pond__count">${escape(view.countLabel)}</span> in the last year${options.note ?? ''}</p>`
+    + `<p><span class="pond__count">${escape(view.countLabel)}</span>${options.when ?? ` in ${escape(view.span ?? 'the last year')}`}${options.note ?? ''}</p>`
     + `<ul class="pond__key" aria-label="Contributions a week, by stage">${key}</ul>`
-    + `<p class="pond__still">${escape(stillText(view))}</p>`
+    + `<p class="pond__still">${options.yearLink ? stillHtml(view.lastActive, view.ended ? view.year : undefined, options.yearLink) : escape(stillText(view))}</p>`
     + '</figcaption>';
 }
