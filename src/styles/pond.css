@@ -107,3 +107,20 @@
   .pond__lily, .pond__bloom { animation: none; }
   .bubble, .bubble[data-glide], .bubble[data-glide]::after, .bubble__text { transition: none; }
 }
+
+/* The year picker in the caption (render/pond-html.ts, yearPicker): its words sit
+   in the sentence like a link, with a small chevron. */
+.years { position: relative; display: inline-block; color: var(--ink); white-space: nowrap; }
+.years__shown { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--line-strong); transition: text-decoration-color var(--quick) var(--ease); }
+.years__chevron { display: inline-block; width: 12px; height: 12px; margin-left: 2px; vertical-align: -1px; color: var(--ink-2); transition: translate var(--quick) var(--ease); }
+/* Invisible, and larger than its words for a 44px tap, whatever the line height. 16px keeps phones from zooming in. */
+.years__select { position: absolute; top: 50%; left: -6px; width: calc(100% + 12px); height: 44px; translate: 0 -50%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; appearance: none; }
+.years__go { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .years:hover .years__shown { text-decoration-color: currentColor; }
+  .years:hover .years__chevron { translate: 0 1px; }
+}
+/* Keyboard focus: one space between words is too narrow for a ring, so the words
+   are highlighted in place instead, with the underline in the focus colour. */
+.years:has(.years__select:focus-visible) { padding-inline: 2px; margin-inline: -2px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.years:has(.years__select:focus-visible) .years__shown { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }

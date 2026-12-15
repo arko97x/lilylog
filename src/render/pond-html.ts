@@ -26,6 +26,8 @@ export type PondView = {
   /** A calendar year's pond, and whether that year is over (its pond won't change). */
   year?: number;
   ended?: boolean;
+  /** Earlier years to offer in the caption, newest first (the embed's data; the page passes its own). */
+  years?: number[];
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -96,6 +98,25 @@ export function cellHtml(week: PondView['weeks'][number], i: number) {
  * such as the pond page's year picker; `yearLink` links an empty pond's last
  * active month to that year's pond.
  */
+const CHEVRON = '<svg class="years__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
+
+/**
+ * The year picker, read as part of the caption: " in the last year ⌄", with a
+ * native select laid invisibly over its words (scripts/years.ts switches the
+ * pond). The pond page names a form, so without scripts a Go button opens the
+ * year chosen. No years to offer, no picker.
+ */
+export function yearPicker(view: Pick<PondView, 'login' | 'span' | 'year'>, years: readonly number[], form?: string) {
+  if (!years.length) return undefined;
+  const current = view.year ? String(view.year) : '';
+  const options = [['', 'the last year'], ...years.map(year => [String(year), String(year)])]
+    .map(([value, text]) => `<option value="${value}"${value === current ? ' selected' : ''}>${text}</option>`).join('');
+  const owner = form ? ` form="${form}"` : '';
+  return ` in <span class="years"><span class="years__shown" aria-hidden="true">${view.span ?? 'the last year'}</span>${CHEVRON}`
+    + `<select class="years__select" name="year"${owner} aria-label="Year" data-years="/${view.login}" data-current="${current}">${options}</select>`
+    + (form ? `<button class="years__go" type="submit"${owner}>Go</button>` : '') + '</span>';
+}
+
 export function pondHtml(view: PondView, options: { label?: string; note?: string; when?: string; yearLink?: (year: number) => string } = {}) {
   const cells = view.weeks.map(cellHtml).join('');
   const key = LEVELS.map(level => {

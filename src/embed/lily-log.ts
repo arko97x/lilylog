@@ -1,14 +1,16 @@
 // <lily-log user="name">: a GitHub profile's pond on any web page; with
-// year="2024", that calendar year's. Served as one
+// year="2024", that calendar year's. Visitors can choose another year in its
+// caption; the pond switches in place, and the page's address stays. Served as one
 // script at /embed.js (bundled by pages/embed.js.ts). It fetches the pond, ready
 // to draw, from /{user}.json and draws it exactly as the pond page does: the same
 // markup, styles and script, inside a shadow root so neither page's styles leak
 // into the other. It fills its container's width; text takes the page's font and
 // colour, while the water keeps its own. Once drawn, it keeps itself current
 // (scripts/fresh.ts), as the pond page does.
-import { pondHtml, type PondView } from '../render/pond-html.ts';
+import { pondHtml, yearPicker, type PondView } from '../render/pond-html.ts';
 import { growPond, type GrownPond } from '../scripts/pond.ts';
-import { keepFresh } from '../scripts/fresh.ts';
+import { isView, keepFresh } from '../scripts/fresh.ts';
+import { pickYears } from '../scripts/years.ts';
 
 /** styles/pond.css, inlined at bundle time. */
 declare const __POND_CSS__: string;
@@ -22,7 +24,8 @@ const STYLE = `
   --water: #e7f1ef; --ink: currentColor;
   --ink-2: color-mix(in srgb, currentColor 80%, transparent); --ink-3: color-mix(in srgb, currentColor 66%, transparent);
   --sans: system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'IBM Plex Mono', 'Lilylog Mono', ui-monospace, monospace;
-  --ease: cubic-bezier(.22, 1, .36, 1); }
+  --line-strong: color-mix(in srgb, currentColor 35%, transparent); --accent: currentColor;
+  --ease: cubic-bezier(.22, 1, .36, 1); --quick: 150ms; }
 :host([hidden]) { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
 canvas { display: block; max-width: 100%; }
@@ -109,11 +112,33 @@ class LilyLog extends HTMLElement {
     const result = await fetchPond(user, year);
     if (this.#drawn !== key) return; // the user or year changed while this one loaded
     if ('error' in result) { waiting((PROBLEMS[result.error] ?? (() => 'Lilylog: GitHub isn’t answering; try again soon.'))(user, year)); return; }
-    const page = `${ORIGIN}/${result.login}${result.year ? `/${result.year}` : ''}`;
-    const note = ` · <a href="${page}" target="_blank" rel="noopener">Lilylog<span class="pond__hidden"> (opens in a new tab)</span></a>`;
-    this.#root.innerHTML = `<style>${STYLE}</style><figure class="pond">${pondHtml(result, { label: label(result), note })}</figure>`;
-    this.#pond = { grown: growPond(this.#root.querySelector<HTMLElement>('.pond')!), view: result };
+    const page = (view: PondView) => `${ORIGIN}/${view.login}${view.year ? `/${view.year}` : ''}`;
+    const note = ` · <a href="${page(result)}" target="_blank" rel="noopener">Lilylog<span class="pond__hidden"> (opens in a new tab)</span></a>`;
+    const when = yearPicker(result, result.years ?? []);
+    this.#root.innerHTML = `<style>${STYLE}</style><figure class="pond">${pondHtml(result, { label: label(result), note, ...(when ? { when } : {}) })}</figure>`;
+    const figure = this.#root.querySelector<HTMLElement>('.pond')!;
+    const pond = { grown: growPond(figure), view: result };
+    this.#pond = pond;
     if (this.isConnected) this.#watch();
+
+    // Another year, in place: the host page's address and history stay as they are.
+    const picker = pickYears(figure, pond.grown, {
+      load: async next => {
+        const view = await fetchPond(user, next ? String(next) : '');
+        if (isView(view)) return view;
+        ponds.delete(`${user.toLowerCase()} ${next ?? ''}`); // asked again next time
+        return null;
+      },
+      label,
+      switched: view => {
+        if (this.#pond !== pond) return;
+        pond.view = view;
+        figure.querySelector<HTMLAnchorElement>('.pond__caption a[target]')?.setAttribute('href', page(view));
+        this.#watch();
+      },
+      // Couldn't fetch it: the year on show grows back.
+      failed: () => { picker?.show(); pond.grown.switchTo(pond.view, label(pond.view)); },
+    });
   }
 }
 

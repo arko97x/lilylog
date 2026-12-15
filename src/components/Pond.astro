@@ -7,7 +7,7 @@
 // unless it's of a year that's over. Given `years`, the words after its count
 // become a picker between the last year and each of them.
 import type { Pond } from '../core/index.ts';
-import { pondHtml, pondView, recordingData } from '../render/pond-html.ts';
+import { pondHtml, pondView, recordingData, yearPicker } from '../render/pond-html.ts';
 import { pondPath } from '../lib/years.ts';
 
 interface Props { pond: Pond; login: string; fetched?: number; source?: 'profile' | 'api'; lastActive?: string; year?: number; ended?: boolean; years?: number[] }
@@ -20,14 +20,7 @@ const recording = JSON.stringify(recordingData(view));
 // sentence and opens the device's own list. Without scripts it shows as a plain
 // select with a Go button, sending the form below (pages/go.ts).
 const form = `pond-years-${login}`;
-const chevron = '<svg class="years__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
-const options = [['', 'the last year'], ...years.map(y => [String(y), String(y)])]
-  .map(([value, text]) => `<option value="${value}"${value === String(year ?? '') ? ' selected' : ''}>${text}</option>`).join('');
-const when = years.length
-  ? ` in <span class="years"><span class="years__shown" aria-hidden="true">${pond.span}</span>${chevron}`
-    + `<select class="years__select" name="year" form="${form}" aria-label="Year" data-years="/${login}" data-current="${year ?? ''}">${options}</select>`
-    + `<button class="years__go" type="submit" form="${form}">Go</button></span>`
-  : undefined;
+const when = yearPicker({ login, span: pond.span, year }, years, form);
 const html = pondHtml(view, { ...(when ? { when } : {}), yearLink: y => `/${pondPath(login, y)}` });
 ---
 
@@ -43,6 +36,7 @@ const html = pondHtml(view, { ...(when ? { when } : {}), yearLink: y => `/${pond
   import { recordingData, type PondView } from '../render/pond-html.ts';
   import { stillHtml } from '../render/still.ts';
   import { track } from '../scripts/track.ts';
+  import { pickYears } from '../scripts/years.ts';
 
   document.querySelectorAll<HTMLElement>('[data-pond]').forEach(figure => {
     const pond = growPond(figure);
@@ -66,16 +60,7 @@ const html = pondHtml(view, { ...(when ? { when } : {}), yearLink: y => `/${pond
     };
     watch(Number(figure.dataset.fetched) || undefined, figure.dataset.source, !!figure.dataset.live);
 
-    const select = figure.querySelector<HTMLSelectElement>('[data-years]');
-    if (!select) return;
-    const shown = select.parentElement?.querySelector('.years__shown');
-    const show = () => { if (shown) shown.textContent = select.selectedOptions[0]?.textContent ?? ''; };
     const pathOf = (y?: number) => `/${login}${y ? `/${y}` : ''}`;
-
-    // Another year, without leaving the page: the lilies fade, the year's pond
-    // arrives, and its lilies grow in date order, as on arrival. The address
-    // follows, so the year can be shared and Back returns to the last one.
-    // If the pond can't be fetched, the page itself goes there.
     const ponds = new Map<string, Promise<PondView | null>>();
     const ask = async (path: string) => {
       try {
@@ -84,71 +69,48 @@ const html = pondHtml(view, { ...(when ? { when } : {}), yearLink: y => `/${pond
         return isView(view) ? view : null;
       } catch { return null; }
     };
-    const load = async (y?: number) => {
-      const path = pathOf(y);
-      if (!ponds.has(path)) ponds.set(path, ask(path));
-      const view = await ponds.get(path)!;
-      if (!view) ponds.delete(path); // a failure is asked again next time
-      return view;
-    };
-    let turn = 0;
-    const go = async (next: number | undefined, push: boolean) => {
-      const mine = ++turn;
-      figure.setAttribute('aria-busy', 'true');
-      const [view] = await Promise.all([load(next), pond.fade()]);
-      if (mine !== turn) return; // another year was chosen meanwhile
-      figure.removeAttribute('aria-busy');
-      if (!view) { location.assign(pathOf(next)); return; }
-      year = next;
-      if (push) history.pushState({ year: next ?? null }, '', pathOf(next));
-      document.title = `${login}’s ${next ? `${next} ` : ''}pond · Lilylog`;
-      figure.dataset.year = next ? String(next) : '';
-      select.dataset.current = next ? String(next) : '';
-      select.value = select.dataset.current;
-      show();
-      pond.switchTo(view);
-      const still = figure.querySelector('.pond__still');
-      if (still) still.innerHTML = stillHtml(view.lastActive, view.ended ? view.year : undefined, y => pathOf(y));
-      share(view);
-      figure.dispatchEvent(new CustomEvent('pond-switch', { bubbles: true, detail: { view, path: pathOf(next).slice(1) } }));
-      watch(view.fetched, view.source, !view.ended);
-    };
 
-    select.addEventListener('change', () => {
-      show();
-      track('year', { year: select.value || 'last' });
-      go(Number(select.value) || undefined, true);
+    // Another year, without leaving the page. The address follows, so the year
+    // can be shared and Back returns to the last one. If the pond can't be
+    // fetched, the page itself goes there.
+    const picker = pickYears(figure, pond, {
+      load: async y => {
+        const path = pathOf(y);
+        if (!ponds.has(path)) ponds.set(path, ask(path));
+        const view = await ponds.get(path)!;
+        if (!view) ponds.delete(path); // a failure is asked again next time
+        return view;
+      },
+      failed: y => location.assign(pathOf(y)),
+      chosen: y => track('year', { year: y ? String(y) : 'last' }),
+      switched: (view, next, chosen) => {
+        year = next;
+        if (chosen) history.pushState({ year: next ?? null }, '', pathOf(next));
+        document.title = `${login}’s ${next ? `${next} ` : ''}pond · Lilylog`;
+        figure.dataset.year = next ? String(next) : '';
+        const still = figure.querySelector('.pond__still');
+        if (still) still.innerHTML = stillHtml(view.lastActive, view.ended ? view.year : undefined, y => pathOf(y));
+        share(view);
+        figure.dispatchEvent(new CustomEvent('pond-switch', { bubbles: true, detail: { view, path: pathOf(next).slice(1) } }));
+        watch(view.fetched, view.source, !view.ended);
+      },
     });
+    if (!picker) return;
     // Back and Forward move between the years seen here.
     history.replaceState({ ...history.state, year: year ?? null }, '');
     addEventListener('popstate', event => {
       const state = event.state as { year?: number | null } | null;
       const next = state && 'year' in state ? state.year ?? undefined : Number(location.pathname.split('/')[2]) || undefined;
-      if (next === year) return;
-      go(next, false);
+      if (next !== year) picker.go(next, false);
     });
     // Restored from the browser's cache, the picker shows the year on screen.
-    addEventListener('pageshow', () => { select.value = select.dataset.current ?? ''; show(); });
+    addEventListener('pageshow', () => picker.show());
   });
 </script>
 
 <style is:global>
-  /* The year picker: its words sit in the sentence like a link, with a small chevron. */
-  .years { position: relative; display: inline-block; color: var(--ink); white-space: nowrap; }
-  .years__shown { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--line-strong); transition: text-decoration-color var(--quick) var(--ease); }
-  .years__chevron { display: inline-block; width: 12px; height: 12px; margin-left: 2px; vertical-align: -1px; color: var(--ink-2); transition: translate var(--quick) var(--ease); }
-  /* Invisible, and a little larger than its words, for an easier tap. 16px keeps phones from zooming in. */
-  .years__select { position: absolute; inset: -11px -6px; width: calc(100% + 12px); height: calc(100% + 22px); margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; appearance: none; }
-  .years__go { display: none; }
-  @media (hover: hover) and (pointer: fine) {
-    .years:hover .years__shown { text-decoration-color: currentColor; }
-    .years:hover .years__chevron { translate: 0 1px; }
-  }
-  /* Keyboard focus: one space between words is too narrow for a ring, so the words
-     are highlighted in place instead, with the underline in the focus green. */
-  .years:has(.years__select:focus-visible) { padding-inline: 2px; margin-inline: -2px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
-  .years:has(.years__select:focus-visible) .years__shown { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  /* The year picker's own styles are in styles/pond.css; without scripts it's a plain select and Go. */
   html:not(.js) .years__shown, html:not(.js) .years__chevron { display: none; }
-  html:not(.js) .years__select { position: static; width: auto; height: auto; padding: 2px 4px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); opacity: 1; appearance: auto; }
+  html:not(.js) .years__select { position: static; width: auto; height: auto; translate: none; padding: 2px 4px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); opacity: 1; appearance: auto; }
   html:not(.js) .years__go { display: inline-block; margin-left: 6px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); cursor: pointer; }
 </style>

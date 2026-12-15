@@ -30,7 +30,7 @@ README image (Markdown), for a GitHub profile or any Markdown that shows images.
 ${readmeSnippet(origin, NAME)}
 \`\`\`
 
-Embed (HTML), a web component for any website. It fills the width it's given and takes the page's font and text colour. Add \`year="2024"\` for a year's pond. Load the script once, however many ponds a page shows:
+Embed (HTML), a web component for any website. It fills the width it's given and takes the page's font and text colour. Visitors can choose another year in its caption without leaving the page; add \`year="2024"\` to start on that year. Load the script once, however many ponds a page shows:
 
 \`\`\`html
 ${embedSnippet(origin, NAME)}
