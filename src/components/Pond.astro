@@ -136,9 +136,9 @@ const html = pondHtml(view, { ...(when ? { when } : {}), yearLink: y => `/${pond
   /* The year picker: its words sit in the sentence like a link, with a small chevron. */
   .years { position: relative; display: inline-block; color: var(--ink); white-space: nowrap; }
   .years__shown { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--line-strong); transition: text-decoration-color var(--quick) var(--ease); }
-  .years__chevron { display: inline-block; width: 14px; height: 14px; margin-left: 2px; vertical-align: -1px; color: var(--ink-2); transition: translate var(--quick) var(--ease); }
+  .years__chevron { display: inline-block; width: 12px; height: 12px; margin-left: 2px; vertical-align: -1px; color: var(--ink-2); transition: translate var(--quick) var(--ease); }
   /* Invisible, and a little larger than its words, for an easier tap. 16px keeps phones from zooming in. */
-  .years__select { position: absolute; inset: -10px -6px; width: calc(100% + 12px); height: calc(100% + 20px); margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; appearance: none; }
+  .years__select { position: absolute; inset: -11px -6px; width: calc(100% + 12px); height: calc(100% + 22px); margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; appearance: none; }
   .years__go { display: none; }
   @media (hover: hover) and (pointer: fine) {
     .years:hover .years__shown { text-decoration-color: currentColor; }

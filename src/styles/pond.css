@@ -16,7 +16,7 @@
 .pond__water.is-still .pond__lily, .pond__water.is-still .pond__bloom { animation-play-state: paused; }
 .pond__tip { z-index: 3; top: 0; left: 0; translate: var(--tip-x, 0) var(--tip-y, 0); }
 
-.pond__caption { container: caption / inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: 1rem; }
+.pond__caption { container: caption / inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: .875rem; }
 .pond__caption p { margin: 0; }
 .pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
@@ -58,7 +58,7 @@
 @media (hover: hover) and (pointer: fine) { .pond__hint-touch { display: none; } .pond__hint-mouse { display: inline; } }
 .pond__key-water { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--water); color: #4f879d; font: 400 .75rem/1 var(--mono); }
 /* Inside the top range, so the two fonts share one baseline. */
-.pond__key-unit { margin-left: 1px; color: var(--ink-3); font-family: var(--sans); font-size: .9375rem; font-variant-numeric: normal; line-height: 1; }
+.pond__key-unit { margin-left: 1px; color: var(--ink-3); font-family: var(--sans); font-size: .875rem; font-variant-numeric: normal; line-height: 1; }
 .pond__hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A week's label: a speech bubble that rises from its lily, then slides its text

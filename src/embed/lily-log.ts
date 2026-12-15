@@ -27,7 +27,6 @@ const STYLE = `
 *, *::before, *::after { box-sizing: border-box; }
 canvas { display: block; max-width: 100%; }
 .pond { margin: 0; }
-.pond__caption { font-size: .9375rem; }
 .pond__caption a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
 .pond__caption a:hover { text-decoration-color: currentColor; }
 .pond__caption a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
