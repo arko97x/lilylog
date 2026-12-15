@@ -7,9 +7,9 @@
 import type { Pond } from '../core/index.ts';
 import { pondHtml, pondView, recordingData } from '../render/pond-html.ts';
 
-interface Props { pond: Pond; login: string; fetched?: number; source?: 'profile' | 'api' }
-const { pond, login, fetched, source } = Astro.props;
-const view = pondView(pond, login);
+interface Props { pond: Pond; login: string; fetched?: number; source?: 'profile' | 'api'; lastActive?: string }
+const { pond, login, fetched, source, lastActive } = Astro.props;
+const view = pondView(pond, login, { lastActive });
 // What the video recorder needs to redraw the pond on its own canvas.
 const recording = JSON.stringify(recordingData(view));
 ---

@@ -49,13 +49,13 @@ test('reads a profile calendar only when its days add up to the total it states'
 });
 
 // lookup() with GitHub stood in for: counts the requests it would have sent.
-const stubGitHub = (t: import('node:test').TestContext, answer: () => Response) => {
+const stubGitHub = (t: import('node:test').TestContext, answer: (body: string) => Response) => {
   const asked: string[] = [];
   process.env.GITHUB_TOKEN = 'test-token';
-  t.mock.method(globalThis, 'fetch', async (input: string | URL) => {
+  t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
     asked.push(url);
-    return url.includes('graphql') ? answer() : new Response('', { status: 404 });
+    return url.includes('graphql') ? answer(String(JSON.parse(String(init?.body ?? '{}')).query ?? '')) : new Response('', { status: 404 });
   });
   t.mock.method(console, 'warn', () => {});
   t.mock.method(console, 'error', () => {});
@@ -89,4 +89,26 @@ test('holds a failure back for half a minute, then asks again', async t => {
   t.mock.timers.tick(2_000);
   await lookup('failing');
   assert.ok(asked.length > sent);
+});
+
+test('an empty year says when the last contribution was, from up to ten earlier years', async t => {
+  const asked = stubGitHub(t, body => {
+    if (body.includes('contributionYears')) return Response.json({ data: { user: { contributionsCollection: { contributionYears: [2026, 2025, 2024] } } } });
+    if (body.includes('y2024')) {
+      assert.match(body, /y2025: contributionsCollection\(from: "2025-01-01T00:00:00Z", to: "2025-12-13T23:59:59Z"\)/, 'stops the day before the pond begins');
+      assert.doesNotMatch(body, /y2026/);
+      return Response.json({ data: { user: { y2025: calendar([['2025-06-01', 0]]), y2024: calendar([['2024-04-02', 1], ['2024-01-05', 3]]) } } });
+    }
+    return Response.json({ data: { owner: { __typename: 'User' }, user: { login: 'quiet', name: null, first: calendar([['2026-01-01', 0]]), second: calendar([]) } } });
+  });
+  const result = await lookup('quiet');
+  assert.equal(result.ok && result.lastActive, '2024-04');
+  assert.equal(asked.filter(url => url.includes('graphql')).length, 3);
+});
+
+test('a busy year doesn’t ask about earlier ones', async t => {
+  const asked = stubGitHub(t, person('busy'));
+  const result = await lookup('busy');
+  assert.equal(result.ok && result.lastActive, undefined);
+  assert.equal(asked.filter(url => url.includes('graphql')).length, 1);
 });

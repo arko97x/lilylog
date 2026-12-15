@@ -11,7 +11,7 @@ import { EDGE, mediaLayout, mediaSize, type MediaFormat } from '../render/format
 import { paintDots } from './paint.ts';
 import { drawWater, waterSurface } from './water.ts';
 
-export type Recording = { login: string; caption: string; key: (string | null)[]; weeks: { level: Level; offScale: boolean; placement: Placement }[] };
+export type Recording = { login: string; caption: string; key: (string | null)[]; still?: string | null; weeks: { level: Level; offScale: boolean; placement: Placement }[] };
 
 const OFF_SCALE_SIZE = 1.16;
 const FPS = 30;
@@ -107,6 +107,13 @@ function pondCanvas(data: Recording, format: MediaFormat) {
     ctx.font = '400 11px "IBM Plex Mono", monospace';
     let x = EDGE;
     const row = water + 46;
+    // A year with no contributions has nothing to scale: it says so instead.
+    if (data.still) {
+      ctx.font = '400 11px "IBM Plex Sans", sans-serif';
+      ctx.fillStyle = '#47534d';
+      ctx.fillText(data.still, EDGE, row);
+      return;
+    }
     data.key.forEach((range, i) => {
       ctx.drawImage(keyIcons[i]!, x, row - 7, 14, 14);
       x += 19;

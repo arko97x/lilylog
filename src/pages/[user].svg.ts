@@ -20,5 +20,5 @@ export const GET: APIRoute = async ({ params }) => {
       status: missing ? 404 : 503, headers: { ...headers, ...(missing ? CACHE.missing : CACHE.never) },
     });
   }
-  return new Response(pondSvg(describePond(result.days), { animated: true }), { headers: { ...headers, ...CACHE.pond } });
+  return new Response(pondSvg(describePond(result.days), { animated: true, since: result.lastActive }), { headers: { ...headers, ...CACHE.pond } });
 };

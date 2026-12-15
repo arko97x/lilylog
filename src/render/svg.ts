@@ -6,6 +6,7 @@ import {
   WATER_GLYPHS, WATER_GLYPH_SIZE, WATER_SPACING, breaths, glyphIndex, lilyDots, positionOf, rangeFor, rowsFor, swayDelay, waterAt,
   type Dot, type Level, type Pond, type SwayFrame,
 } from '../core/index.ts';
+import { stillLine } from './still.ts';
 
 /** An off-scale week grows past its cell, so the clipping is visible. */
 export const OFF_SCALE_SIZE = 1.16;
@@ -13,7 +14,7 @@ export const OFF_SCALE_SIZE = 1.16;
 const STILL_TIME = 120_000;
 const UNIT = 100; // stage drawings are in a 100-unit box centred on the lily
 
-export type SvgOptions = { animated: boolean; cell?: number; columns?: number; caption?: boolean };
+export type SvgOptions = { animated: boolean; cell?: number; columns?: number; caption?: boolean; since?: string | null };
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 const escape = (text: string) => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -97,7 +98,7 @@ export function pictureSize(weeks: number) {
 }
 
 /** The pond as a standalone SVG document. */
-export function pondSvg(pond: Pond, { animated, cell = 96, columns = 9, caption = true }: SvgOptions): string {
+export function pondSvg(pond: Pond, { animated, cell = 96, columns = 9, caption = true, since }: SvgOptions): string {
   const { edge, width, pondHeight, height } = pondSvgSize(pond.weeks.length, { cell, columns, caption });
 
   const clear: { x: number; y: number; r: number }[] = [];
@@ -129,7 +130,10 @@ export function pondSvg(pond: Pond, { animated, cell = 96, columns = 9, caption 
     let x = width - edge;
     let key = '';
     // Anchor each label's end, so the key keeps the caption's padding regardless of font metrics.
+    // A year with no contributions has nothing to scale: it says so instead.
+    if (pond.total === 0) key = `<text x="${n(x)}" y="${y}" text-anchor="end">${escape(stillLine(since))}</text>`;
     for (const level of [4, 3, 2, 1] as Level[]) {
+      if (pond.total === 0) break;
       const range = rangeFor(pond.scale, level);
       if (!range) continue;
       const text = level === 4 ? `${range}/week` : range;

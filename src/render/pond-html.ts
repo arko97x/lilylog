@@ -4,6 +4,7 @@
 // water and lilies into it. Styles live in styles/pond.css.
 import { rangeFor, type Level, type Placement, type Pond } from '../core/index.ts';
 import { OFF_SCALE_SIZE } from './svg.ts';
+import { stillLine } from './still.ts';
 
 /** What a browser needs to draw a pond: no daily counts, nothing to compute. */
 export type PondView = {
@@ -16,12 +17,19 @@ export type PondView = {
   /** When GitHub gave these counts (milliseconds since 1970, server time), and from where. */
   fetched?: number;
   source?: 'profile' | 'api';
+  /** For a year with no contributions: the month of the last one before it ('YYYY-MM'), if any. */
+  lastActive?: string;
 };
+
+/** A year with no contributions: the key gives way to a line about the still water. */
+export const isEmpty = (view: Pick<PondView, 'weeks'>) => view.weeks.every(week => week.level === 0);
+/** That line, for this pond. */
+export const stillText = (view: Pick<PondView, 'lastActive'>) => stillLine(view.lastActive);
 
 const STAGES = ['Open water', 'Pad', 'Bud', 'Opening flower', 'Full bloom'];
 const LEVELS: Level[] = [0, 1, 2, 3, 4];
 
-export function pondView(pond: Pond, login: string, from: { fetched?: number; source?: 'profile' | 'api' } = {}): PondView {
+export function pondView(pond: Pond, login: string, from: { fetched?: number; source?: 'profile' | 'api'; lastActive?: string } = {}): PondView {
   return {
     login,
     countLabel: pond.countLabel,
@@ -30,6 +38,7 @@ export function pondView(pond: Pond, login: string, from: { fetched?: number; so
     weeks: pond.weeks.map(({ level, offScale, label, placement }) => ({ level, offScale, label, placement })),
     ...(from.fetched === undefined ? {} : { fetched: from.fetched }),
     ...(from.source === undefined ? {} : { source: from.source }),
+    ...(from.lastActive === undefined ? {} : { lastActive: from.lastActive }),
   };
 }
 
@@ -37,6 +46,7 @@ export function pondView(pond: Pond, login: string, from: { fetched?: number; so
 export const recordingData = (view: PondView) => ({
   login: view.login,
   key: view.ranges.slice(1),
+  still: isEmpty(view) ? stillText(view) : null,
   weeks: view.weeks.map(({ level, offScale, placement }) => ({ level, offScale, placement })),
 });
 
@@ -68,13 +78,18 @@ export function pondHtml(view: PondView, options: { label?: string; note?: strin
       : `<canvas class="pond__key-lily" data-level="${level}" aria-hidden="true"></canvas>`;
     return `<li${range === null ? ' class="is-empty"' : ''}>${mark}<span class="pond__hidden">${STAGES[level]}: </span><span class="pond__range">${escape(range ?? '–')}</span>${level === 4 ? '<span class="pond__key-unit">/week</span>' : ''}</li>`;
   }).join('');
-  return `<div class="pond__water" role="img" aria-label="${escape(options.label ?? view.summary)}">`
+  // Both the key and the still-water line are always there, so a pond that gains
+  // or loses its only contributions (scripts/pond.ts update) just swaps them.
+  const empty = isEmpty(view) ? ' data-empty' : '';
+  return `<div class="pond__water" role="img" aria-label="${escape(options.label ?? view.summary)}"${empty}>`
     + '<canvas class="pond__canvas" aria-hidden="true"></canvas>'
     + `<ol class="pond__lilies" aria-hidden="true">${cells}</ol>`
     + '<span class="bubble pond__tip" data-side="above" aria-hidden="true"><span class="bubble__window"><span class="bubble__text"></span></span></span>'
+    + '<span class="pond__hint" aria-hidden="true"><span class="pond__hint-touch">Tap</span><span class="pond__hint-mouse">Click</span> to drop a stone</span>'
     + '</div>'
-    + '<figcaption class="pond__caption">'
+    + `<figcaption class="pond__caption"${empty}>`
     + `<p><span class="pond__count">${escape(view.countLabel)}</span> in the last year${options.note ?? ''}</p>`
     + `<ul class="pond__key" aria-label="Contributions a week, by stage">${key}</ul>`
+    + `<p class="pond__still">${escape(stillText(view))}</p>`
     + '</figcaption>';
 }

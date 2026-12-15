@@ -74,7 +74,7 @@ const caption = pond ? pondCaption({ login: name, countLabel: pond.countLabel })
           <span class="visually-hidden" role="status" data-copy-status></span>
         </div>
       </header>
-      <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} fetched={ok?.fetched} source={ok?.source} /></div>
+      <div class="pond-page__pond" data-rise><Pond pond={pond} login={name} fetched={ok?.fetched} source={ok?.source} lastActive={ok?.lastActive} /></div>
       <div class="pond-page__exports" data-rise><Exports name={name} readme={readme} embed={embed} caption={caption} picture={pictureSize(pond.weeks.length)} /></div>
     </main>
   </Base>

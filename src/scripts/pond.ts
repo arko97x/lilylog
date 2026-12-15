@@ -2,7 +2,7 @@
 // dot lilies, their entrance, week labels and stones dropped by a tap.
 // Animation pauses offscreen and in hidden tabs; reduced motion gets a still frame.
 import { LEGEND_SHAPE, PAD_CLEARANCE, PAD_RADIUS, STONE_LIFETIME, WATER_FPS, breaths, lilyDots, waterAt, type Level, type Ripple } from '../core/index.ts';
-import { cellHtml, type PondView } from '../render/pond-html.ts';
+import { cellHtml, isEmpty, stillText, type PondView } from '../render/pond-html.ts';
 import { paintDots, prepare } from './paint.ts';
 import { drawWater, waterSurface, type Surface } from './water.ts';
 
@@ -125,7 +125,23 @@ export function growPond(figure: HTMLElement): GrownPond {
     }
     draw();
   };
-  const enter = () => { entered = true; grow(cells); };
+  const enter = () => { entered = true; grow(cells); offerHint(); };
+
+  // An empty pond's invitation to drop a stone: it fades in once the pond is in
+  // view and fades for good at the first one. Not with reduced motion, where a
+  // tap makes no ripple.
+  let hinted = false;
+  const offerHint = () => {
+    if (hinted || reduced.matches || !water.hasAttribute('data-empty')) return;
+    hinted = true;
+    water.dataset.hint = 'ready';
+    setTimeout(() => { if (water.dataset.hint === 'ready') water.dataset.hint = 'shown'; }, 600);
+  };
+  const dropHint = () => {
+    if (!water.dataset.hint || water.dataset.hint === 'gone') return;
+    water.dataset.hint = 'gone';
+    setTimeout(() => { if (water.dataset.hint === 'gone') water.removeAttribute('data-hint'); }, 450);
+  };
 
   new ResizeObserver(place).observe(water);
   new IntersectionObserver(([entry]) => {
@@ -134,7 +150,7 @@ export function growPond(figure: HTMLElement): GrownPond {
     sync();
   }, { threshold: .15 }).observe(water);
   document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', sync);
+  reduced.addEventListener('change', () => { if (reduced.matches) dropHint(); sync(); });
   document.fonts.ready.then(draw);
 
   // Week labels: the bubble rises in, then glides between lilies.
@@ -175,6 +191,7 @@ export function growPond(figure: HTMLElement): GrownPond {
 
   // A tap shows the week and drops a stone: the surface rings and nearby lilies rock away.
   water.addEventListener('click', event => {
+    dropHint();
     const cell = cellAt(event);
     if (cell) { shown = null; show(cell); }
     if (reduced.matches) return;
@@ -211,6 +228,12 @@ export function growPond(figure: HTMLElement): GrownPond {
     water.setAttribute('aria-label', label);
     const count = figure.querySelector('.pond__count');
     if (count) count.textContent = view.countLabel;
+    const empty = isEmpty(view);
+    water.toggleAttribute('data-empty', empty);
+    figure.querySelector('.pond__caption')?.toggleAttribute('data-empty', empty);
+    const still = figure.querySelector('.pond__still');
+    if (still) still.textContent = stillText(view);
+    if (!empty) dropHint(); else if (entered) offerHint();
     figure.querySelectorAll<HTMLElement>('.pond__key > li').forEach((item, level) => {
       const range = view.ranges[level] ?? null;
       item.classList.toggle('is-empty', range === null);

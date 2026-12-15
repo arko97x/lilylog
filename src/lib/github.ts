@@ -12,7 +12,7 @@ import { wholeWeeks, type ContributionDay } from '../core/index.ts';
 
 export type Profile = { login: string; name: string | null };
 export type Lookup =
-  | { ok: true; profile: Profile; days: ContributionDay[]; source: 'profile' | 'api' }
+  | { ok: true; profile: Profile; days: ContributionDay[]; source: 'profile' | 'api'; lastActive?: string }
   | { ok: false; reason: 'not-found' | 'organisation' | 'rate-limited' | 'unavailable' };
 /** A lookup and when its answer came from GitHub (milliseconds since 1970, server time). */
 export type Fetched = Lookup & { fetched: number };
@@ -142,6 +142,48 @@ async function fromApi(login: string, today: string): Promise<Lookup> {
   }
 }
 
+// An empty year: when was the last contribution before it? GitHub lists every
+// year since the account began, so one more ask covers up to ten of them.
+const YEARS = 'query ($login: String!) { user(login: $login) { contributionsCollection { contributionYears } } }';
+const dayBefore = (date: string) => iso(Date.parse(`${date}T00:00:00Z`) - DAY);
+
+async function ask(query: string, variables: Record<string, string>): Promise<Answer['data'] & Record<string, unknown> | null> {
+  const secret = token();
+  if (!secret) return null;
+  const response = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json', 'user-agent': 'lilylog' },
+    body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return null;
+  return ((await response.json().catch(() => null)) as { data?: Answer['data'] & Record<string, unknown> } | null)?.data ?? null;
+}
+
+/** The month ('YYYY-MM') of the last contribution before `before`, or undefined if there's none or GitHub can't say. */
+export async function lastActive(login: string, before: string): Promise<string | undefined> {
+  try {
+    const years = ((await ask(YEARS, { login }))?.user as { contributionsCollection?: { contributionYears?: number[] } } | null)?.contributionsCollection?.contributionYears ?? [];
+    const end = dayBefore(before);
+    const ranges = years.filter(year => Number.isInteger(year) && `${year}-01-01` <= end).sort((a, b) => b - a).slice(0, 10)
+      .map(year => ({ year, to: `${year}-12-31` < end ? `${year}-12-31` : end }));
+    if (!ranges.length) return undefined;
+    const query = `query ($login: String!) { user(login: $login) { ${ranges.map(({ year, to }) =>
+      `y${year}: contributionsCollection(from: "${year}-01-01T00:00:00Z", to: "${to}T23:59:59Z") { contributionCalendar { weeks { contributionDays { date contributionCount } } } }`).join(' ')} } }`;
+    const user = (await ask(query, { login }))?.user as Record<string, Calendar> | null | undefined;
+    if (!user) return undefined;
+    let last = '';
+    for (const calendar of Object.values(user)) {
+      for (const week of calendar?.contributionCalendar?.weeks ?? []) {
+        for (const day of week.contributionDays) if (day.contributionCount > 0 && day.date < before && day.date > last) last = day.date;
+      }
+    }
+    return last ? last.slice(0, 7) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function fromPage(login: string, from: string, to: string): Promise<ContributionDay[] | null> {
   try {
     const response = await fetch(PAGE + encodeURIComponent(login) + '/contributions', { headers: { 'user-agent': 'lilylog' }, signal: AbortSignal.timeout(8000) });
@@ -171,6 +213,11 @@ export async function lookup(login: string, { keep = KEEP, today = iso(Date.now(
   else if (api.ok) console.warn(`Lilylog: ${login}'s profile calendar didn't add up; used the API`);
   // With the API down, a calendar that adds up still makes a pond.
   else if ((api.reason === 'unavailable' || api.reason === 'rate-limited') && page) result = { ok: true, profile: { login, name: null }, days: page, source: 'profile' };
+  // A year of still water: say since when, if GitHub knows.
+  if (result.ok && result.days.every(day => day.count === 0)) {
+    const since = await lastActive(login, from);
+    if (since) result = { ...result, lastActive: since };
+  }
   const fetched: Fetched = { ...result, fetched: Date.now() };
   recent.delete(key); // re-added last, so the oldest answers go first
   recent.set(key, fetched);

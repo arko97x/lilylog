@@ -25,6 +25,21 @@
 .pond__key li.is-empty { color: var(--ink-3); }
 .pond__range { font-family: var(--mono); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .pond__key-lily { display: block; width: 22px; height: 22px; }
+/* A year with no contributions: a line about the still water in place of the key,
+   and, with scripts and motion, an invitation to drop a stone in it. */
+.pond__still { display: none; color: var(--ink-2); }
+.pond__caption[data-empty] .pond__key { display: none; }
+.pond__caption[data-empty] .pond__still { display: block; }
+.pond__hint {
+  position: absolute; z-index: 2; top: 50%; left: 50%; translate: -50% -50%;
+  display: none; padding: 6px 12px; border-radius: 2px; background: var(--water);
+  box-shadow: 0 0 0 1px rgb(23 32 28 / .08); color: var(--ink-2); font: 400 .9375rem/1.3 var(--sans);
+  white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 400ms ease;
+}
+.pond__water[data-empty][data-hint] .pond__hint { display: block; }
+.pond__water[data-hint='shown'] .pond__hint { opacity: 1; }
+.pond__hint-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .pond__hint-touch { display: none; } .pond__hint-mouse { display: inline; } }
 .pond__key-water { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--water); color: #4f879d; font: 400 .75rem/1 var(--mono); }
 .pond__key-unit { margin-left: 1px; color: var(--ink-3); font-size: .9375rem; }
 .pond__hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

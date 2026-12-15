@@ -15,7 +15,7 @@ export const GET: APIRoute = async ({ params, url }) => {
     const missing = !result || result.reason === 'not-found' || result.reason === 'organisation';
     return new Response('No pond', { status: missing ? 404 : 503, headers: missing ? CACHE.missing : CACHE.never });
   }
-  const png = toPng(pondSvg(describePond(result.days), { animated: false }), PICTURE_WIDTH);
+  const png = toPng(pondSvg(describePond(result.days), { animated: false, since: result.lastActive }), PICTURE_WIDTH);
   const headers: Record<string, string> = { 'content-type': 'image/png', ...CACHE.pond };
   if (url.searchParams.has('download')) headers['content-disposition'] = `attachment; filename="${result.profile.login}-pond.png"`;
   return new Response(png, { headers });
