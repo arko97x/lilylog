@@ -231,13 +231,16 @@ export function growPond(figure: HTMLElement): GrownPond {
     const empty = isEmpty(view);
     water.toggleAttribute('data-empty', empty);
     figure.querySelector('.pond__caption')?.toggleAttribute('data-empty', empty);
+    const period = figure.querySelector('.pond__period');
+    if (period && view.period) period.textContent = view.period;
     const still = figure.querySelector('.pond__still');
     if (still) still.textContent = stillText(view);
     if (!empty) dropHint(); else if (entered) offerHint();
     figure.querySelectorAll<HTMLElement>('.pond__key > li').forEach((item, level) => {
       const range = view.ranges[level] ?? null;
       item.classList.toggle('is-empty', range === null);
-      const text = item.querySelector('.pond__range');
+      // The range's own text comes first; the top one also holds its unit.
+      const text = item.querySelector('.pond__range')?.firstChild;
       if (text) text.textContent = range ?? '–';
     });
     const template = document.createElement('template');

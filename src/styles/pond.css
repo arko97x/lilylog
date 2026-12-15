@@ -4,7 +4,8 @@
    --ink-3, --sans, --mono and --ease from whoever includes it. */
 
 .pond { position: relative; }
-.pond__water { position: relative; overflow: hidden; container-type: inline-size; padding: clamp(6px, 2.5%, 16px); border-radius: 2px; background: var(--water); -webkit-tap-highlight-color: transparent; user-select: none; }
+/* The bottom edge keeps room for the label tab (.pond__tag, 25px) and a clear gap above it. */
+.pond__water { --edge: clamp(6px, 2.5%, 16px); --tag-room: 26px; position: relative; overflow: hidden; container-type: inline-size; padding: var(--edge) var(--edge) calc(var(--edge) + var(--tag-room)); border-radius: 2px; background: var(--water); -webkit-tap-highlight-color: transparent; user-select: none; }
 .pond__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pond__lilies { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 @container (max-width: 26rem) { .pond__lilies { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
@@ -15,16 +16,31 @@
 .pond__water.is-still .pond__lily, .pond__water.is-still .pond__bloom { animation-play-state: paused; }
 .pond__tip { z-index: 3; top: 0; left: 0; translate: var(--tip-x, 0) var(--tip-y, 0); }
 
-.pond__caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: 1rem; }
+.pond__caption { container: caption / inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: 1rem; }
 .pond__caption p { margin: 0; }
 .pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
 .pond__key li { display: inline-flex; align-items: center; gap: 6px; }
-.pond__key li:has(.pond__key-unit) { gap: 0; }
-.pond__key li:has(.pond__key-unit) > :first-child { margin-right: 6px; }
 .pond__key li.is-empty { color: var(--ink-3); }
 .pond__range { font-family: var(--mono); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .pond__key-lily { display: block; width: 22px; height: 22px; }
+/* Too narrow for one row: split three and two, never leaving one stage alone. */
+@container caption (max-width: 440px) {
+  .pond__key::after { content: ''; order: 1; flex-basis: 100%; margin-top: -4px; }
+  .pond__key li:nth-child(n+4) { order: 2; }
+}
+
+/* Whose pond and when, on a tab cut into the water's bottom-left corner. */
+.pond__tag {
+  position: absolute; z-index: 2; left: 0; bottom: 0; display: flex; max-width: calc(100% - 16px); padding: 5px 10px 4px;
+  border-top-right-radius: 2px; background: var(--page, #fbfcfa); color: var(--ink-2);
+  font: 400 .75rem/1.3 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
+}
+.pond__tag[hidden] { display: none; }
+/* A long username gives way, so the months always show. */
+.pond__login { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pond__when { flex-shrink: 0; white-space: pre; }
+
 /* A year with no contributions: a line about the still water in place of the key,
    and, with scripts and motion, an invitation to drop a stone in it. */
 .pond__still { display: none; color: var(--ink-2); }
@@ -41,7 +57,8 @@
 .pond__hint-mouse { display: none; }
 @media (hover: hover) and (pointer: fine) { .pond__hint-touch { display: none; } .pond__hint-mouse { display: inline; } }
 .pond__key-water { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--water); color: #4f879d; font: 400 .75rem/1 var(--mono); }
-.pond__key-unit { margin-left: 1px; color: var(--ink-3); font-size: .9375rem; }
+/* Inside the top range, so the two fonts share one baseline. */
+.pond__key-unit { margin-left: 1px; color: var(--ink-3); font-family: var(--sans); font-size: .9375rem; font-variant-numeric: normal; line-height: 1; }
 .pond__hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A week's label: a speech bubble that rises from its lily, then slides its text

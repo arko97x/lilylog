@@ -111,11 +111,12 @@ const caption = pond ? pondCaption({ login: name, countLabel: pond.countLabel })
   .pond-page__exports { max-width: 36rem; }
 
   /* Desktop: the pond on the left and everything else beside it, all in one screen.
-     The pond's width follows the screen's height: (height left for the water) × 1.5,
-     its 9 × 6 grid, plus the water's 16px edges. */
+     The pond's width follows the screen's height: (height left for the grid) × 1.5,
+     its 9 × 6 grid, plus the water's 16px edges; the 26px under the grid is the
+     label's room (styles/pond.css). */
   @media (min-width: 1000px) {
     .pond-page {
-      grid-template-columns: minmax(0, calc((100dvh - 216px) * 1.5 + 32px)) minmax(20rem, 23rem);
+      grid-template-columns: minmax(0, calc((100dvh - 242px) * 1.5 + 32px)) minmax(20rem, 23rem);
       grid-template-rows: auto auto;
       align-content: start;
       justify-content: space-between;
