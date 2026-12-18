@@ -10,7 +10,7 @@ type Options = {
   load: (year?: number) => Promise<PondView | null>;
   /** Once the pond shows the year; chosen is false when Back or Forward asked. */
   switched: (view: PondView, year: number | undefined, chosen: boolean) => void;
-  /** The year's pond couldn't be had, and the lilies have faded. */
+  /** The year's pond couldn't be had; the pond on show is back as it was. */
   failed: (year?: number) => void;
   /** A year picked in the list, as it's picked. */
   chosen?: (year?: number) => void;
@@ -29,16 +29,36 @@ export function pickYears(figure: HTMLElement, pond: GrownPond, options: Options
   const showYear = (year: number | undefined) => { select.dataset.current = year ? String(year) : ''; show(); };
 
   let turn = 0;
+  // A year that arrives quickly swaps straight in; a slower one shows the pond
+  // waiting (pond.wait), whichever year was chosen last. Once a year has arrived
+  // its switch always finishes, so a newer choice never leaves a pond half-swapped:
+  // the newer one waits for it, then carries on from there.
+  let settle: ((count?: string) => Promise<void>) | null = null;
+  let busy: Promise<void> = Promise.resolve();
   const go = async (next: number | undefined, chosen: boolean) => {
     const mine = ++turn;
     figure.setAttribute('aria-busy', 'true');
-    const [view] = await Promise.all([options.load(next), pond.fade()]);
+    let arrived = false;
+    const slow = window.setTimeout(async () => {
+      await busy;
+      if (!arrived && mine === turn && !settle) settle = pond.wait();
+    }, 200);
+    const view = await options.load(next);
+    arrived = true;
+    clearTimeout(slow);
+    await busy;
     if (mine !== turn) return; // another year was chosen meanwhile
     figure.removeAttribute('aria-busy');
-    if (!view) { options.failed(next); return; }
-    showYear(next);
-    pond.switchTo(view, options.label?.(view));
-    options.switched(view, next, chosen);
+    const waited = settle;
+    settle = null;
+    if (!view) { await waited?.(); options.failed(next); return; }
+    busy = (async () => {
+      await Promise.all([waited?.(view.countLabel), pond.fade()]);
+      showYear(next);
+      pond.switchTo(view, options.label?.(view));
+      options.switched(view, next, chosen);
+    })();
+    await busy;
   };
 
   select.addEventListener('change', () => {

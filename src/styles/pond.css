@@ -19,6 +19,8 @@
 .pond__caption { container: caption / inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 12px; color: var(--ink-2); font-size: .875rem; }
 .pond__caption p { margin: 0; }
 .pond__count { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* A place in the count's loading scramble (scripts/pond.ts, wait): one digit wide, whatever it shows. */
+.pond__glyph { display: inline-block; width: 1ch; text-align: center; }
 .pond__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
 .pond__key li { display: inline-flex; align-items: center; gap: 6px; }
 .pond__key li.is-empty { color: var(--ink-3); }

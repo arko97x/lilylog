@@ -21,6 +21,12 @@ function drawLily(holder: HTMLElement, level: Level, size: number) {
 export type GrownPond = {
   /** Redraws the pond for newer counts: only the weeks that changed regrow. `label` names the water, as in pondHtml. */
   update(view: PondView, label?: string): void;
+  /**
+   * Shows the pond waiting for another: the lilies dim and breathe, and the
+   * count's figure scrambles. Returns settle: given the new count, the figure
+   * resolves into it, left to right; given nothing, the pond returns as it was.
+   */
+  wait(): (count?: string) => Promise<void>;
   /** Fades the lilies out, ahead of another pond. */
   fade(): Promise<void>;
   /** Replaces the whole pond with another, such as another year's: every lily regrows in date order. */
@@ -225,8 +231,12 @@ export function growPond(figure: HTMLElement): GrownPond {
   // they are. Before the entrance, the entrance shows the new pond; during it, the
   // update waits for it to finish, so no lily is swapped while it's still growing.
   let waiting = 0;
+  // While another pond is on its way (wait), newer counts for this one are
+  // dropped: this pond is about to go, and they'd overwrite the loading count.
+  let leaving = false;
   const update = (view: PondView, label = view.summary) => {
     clearTimeout(waiting);
+    if (leaving) return;
     const wait = entered ? settled - performance.now() : 0;
     if (wait > 0) { waiting = window.setTimeout(() => update(view, label), wait + 50); return; }
     apply(view, label, false);
@@ -236,11 +246,87 @@ export function growPond(figure: HTMLElement): GrownPond {
     clearTimeout(waiting);
     apply(view, label, true);
   };
+  // Waiting lilies breathe between full and dim; with reduced motion they're only dim.
+  let dims: Animation[] = [];
+  const breathe = () => {
+    dims = [...list.querySelectorAll<HTMLElement>('.pond__lily')].map(lily => reduced.matches
+      ? lily.animate([{ opacity: .5 }, { opacity: .5 }], { duration: 1, fill: 'forwards' })
+      : lily.animate([{ opacity: 1 }, { opacity: .45 }], { duration: 1100, easing: 'ease-in-out', direction: 'alternate', iterations: Infinity }));
+  };
+  // Stops the breathing, returning each lily's opacity at that moment, so what follows starts there.
+  const exhale = () => {
+    const at = new Map(dims.map(dim => {
+      const lily = (dim.effect as KeyframeEffect | null)?.target as HTMLElement | null;
+      return [lily, lily ? Number(getComputedStyle(lily).opacity) : 1] as const;
+    }));
+    dims.forEach(dim => dim.cancel());
+    dims = [];
+    return (lily: HTMLElement) => at.get(lily) ?? 1;
+  };
+
+  // Mostly digits, with a letter now and then. Each place is one digit wide
+  // (.pond__glyph), so a letter never moves the words beside it; M and W, wider
+  // than a digit, are left out.
+  const DIGITS = '0123456789';
+  const LETTERS = 'ABCDEFGHJKLNPQRSTUVXYZabdeghknopqrsuxyz';
+  const glyph = () => Math.random() < .3 ? LETTERS[Math.floor(Math.random() * LETTERS.length)]! : DIGITS[Math.floor(Math.random() * 10)]!;
+  const isPlace = (c: string) => /[0-9a-z]/i.test(c);
+  const wait = () => {
+    leaving = true;
+    hide();
+    breathe();
+    const count = figure.querySelector<HTMLElement>('.pond__count');
+    const before = count?.textContent ?? '';
+    const figureOf = (text: string) => text.split(' ')[0] ?? '';
+    // As many places as the figure on show: three for 900, two for No. Commas stay put.
+    let chars = [...figureOf(before)];
+    let locked = chars.map(c => !isPlace(c));
+    let glyphs: HTMLElement | null = null;
+    let timer = 0;
+    const scramble = () => {
+      if (glyphs) glyphs.innerHTML = chars.map((c, i) => isPlace(c) ? `<span class="pond__glyph">${locked[i] ? c : glyph()}</span>` : c).join('');
+    };
+    if (count) {
+      // Screen readers hear "Loading contributions"; the scramble is for the eye.
+      count.innerHTML = '<span aria-hidden="true"></span><span class="pond__hidden">Loading</span>';
+      count.append(before.slice(figureOf(before).length));
+      glyphs = count.firstElementChild as HTMLElement;
+      if (reduced.matches) { glyphs.textContent = figureOf(before); count.style.opacity = '.5'; }
+      else { scramble(); timer = window.setInterval(scramble, 60); }
+    }
+    return (text?: string) => new Promise<void>(resolve => {
+      const done = () => {
+        clearInterval(timer);
+        leaving = false;
+        if (count) { count.textContent = text ?? before; count.style.opacity = ''; }
+        resolve();
+      };
+      if (text === undefined) {
+        // Nothing came: the lilies return to full.
+        const from = exhale();
+        if (!reduced.matches) list.querySelectorAll<HTMLElement>('.pond__lily').forEach(lily => lily.animate([{ opacity: from(lily) }, { opacity: 1 }], { duration: 180, easing: EASE }));
+      }
+      if (!count || reduced.matches) { done(); return; }
+      chars = [...figureOf(text ?? before)];
+      locked = chars.map(c => !isPlace(c));
+      scramble();
+      let next = 0;
+      const lock = window.setInterval(() => {
+        while (next < chars.length && locked[next]) next++;
+        if (next >= chars.length) { clearInterval(lock); window.setTimeout(done, 60); return; }
+        locked[next] = true;
+        next++;
+        scramble();
+      }, 45);
+    });
+  };
+
   const fade = async () => {
     hide();
+    const from = exhale();
     if (reduced.matches) return;
     await Promise.all([...list.querySelectorAll<HTMLElement>('.pond__lily')]
-      .map(lily => lily.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .85 }], { duration: 180, easing: EASE, fill: 'forwards' }).finished.catch(() => {})));
+      .map(lily => lily.animate([{ opacity: from(lily), scale: 1 }, { opacity: 0, scale: .85 }], { duration: 180, easing: EASE, fill: 'forwards' }).finished.catch(() => {})));
   };
   const apply = (view: PondView, label: string, all: boolean) => {
     water.setAttribute('aria-label', label);
@@ -284,6 +370,6 @@ export function growPond(figure: HTMLElement): GrownPond {
     if (entered) grow(changed);
   };
 
-  return { update, fade, switchTo };
+  return { update, wait, fade, switchTo };
 }
 

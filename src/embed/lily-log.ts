@@ -136,8 +136,8 @@ class LilyLog extends HTMLElement {
         figure.querySelector<HTMLAnchorElement>('.pond__caption a[target]')?.setAttribute('href', page(view));
         this.#watch();
       },
-      // Couldn't fetch it: the year on show grows back.
-      failed: () => { picker?.show(); pond.grown.switchTo(pond.view, label(pond.view)); },
+      // Couldn't fetch it: the year on show stays, and so does the picker.
+      failed: () => picker?.show(),
     });
   }
 }
